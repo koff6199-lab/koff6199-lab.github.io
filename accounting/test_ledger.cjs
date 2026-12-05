@@ -55,3 +55,43 @@ for (const [name,input] of [
  ["missing account","\t1\t0"], ["exponent","Cash\t1e3\t0"],
  ["comma","Cash\t1,000\t0"], ["too many rows",Array(501).fill("Cash\t1\t0").join("\n")]
 ]) test("reject "+name,()=>assert.throws(()=>analyze(input)));
+
+const { accountSummary, summaryCsv } = vm.runInNewContext(engine + "\n ({accountSummary, summaryCsv});");
+test("aggregate recurring account movements", () => {
+ const rows=accountSummary(tsv(["A","Cash","100",""],["A","Sales","","100"],["B","Expense","25",""],["B","Cash","","25"]));
+ const cash=rows.find(r=>r.name==="Cash");
+ assert.equal(cash.debit,10000); assert.equal(cash.credit,2500);
+ assert.equal(cash.netDebit,7500); assert.equal(cash.netCredit,0); assert.equal(cash.count,2);
+});
+test("credit net movement and zero movement",()=>{
+ const rows=accountSummary(tsv(["Revenue","","100"],["Revenue","20",""],["Cash","5","5"]));
+ assert.equal(rows.find(r=>r.name==="Revenue").netCredit,8000);
+ assert.equal(rows.find(r=>r.name==="Cash").netDebit,0);
+ assert.equal(rows.find(r=>r.name==="Cash").netCredit,0);
+});
+test("account labels are exact and trimmed",()=>{
+ const rows=accountSummary(tsv([" Cash ","10",""],["Cash","","5"],["cash","","5"]));
+ assert.equal(rows.length,2);assert.equal(rows.find(r=>r.name==="Cash").count,2);
+});
+test("account totals reconcile to journal totals",()=>{
+ const input=tsv(["Cash","10",""],["Revenue","","5"],["Cash","","2"]);
+ const rows=accountSummary(input), a=analyze(input);
+ assert.equal(rows.reduce((n,r)=>n+r.debit,0),a.debit);
+ assert.equal(rows.reduce((n,r)=>n+r.credit,0),a.credit);
+ assert.equal(rows.reduce((n,r)=>n+r.netDebit-r.netCredit,0),a.difference);
+});
+test("invalid journal cannot generate an account report",()=>{
+ assert.throws(()=>accountSummary("Cash\t-1\t0"));
+});
+test("CSV preserves decimal places and escapes quotes",()=>{
+ const csv=summaryCsv(accountSummary(tsv(['Office, "A"',"1.2",""])));
+ assert.match(csv,/"Office, ""A""",1,1\.20,0\.00,1\.20,0\.00/);
+});
+test("CSV neutralizes formula-like account names",()=>{
+ const csv=summaryCsv(accountSummary(tsv(["=SUM(1)","1",""],["+test","2",""],["@abc","3",""],["-a","4",""])));
+ for(const name of ["=SUM(1)","+test","@abc","-a"]) assert.equal(csv.includes("\"'"+name+"\""),true);
+});
+test("summary sent to backend excludes account names",()=>{
+ const a=analyze("Secret account\t10\t0");
+ assert.equal(JSON.stringify(a).includes("Secret account"),false);
+});
