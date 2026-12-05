@@ -264,3 +264,18 @@ test('workspace layout has no page overflow in all views and dark mode',async({p
  await expect(page.locator('#mainContent')).toBeHidden();
  await expect(page.locator('#printArea')).toBeVisible();
 });
+
+test('portfolio typography remains readable at narrow viewport widths',async({page})=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const html=fs.readFileSync(path.resolve(__dirname,'../../portfolio/index.html'),'utf8');
+ await page.setContent(html);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ const sizes=await page.evaluate(()=>({body:parseFloat(getComputedStyle(document.body).fontSize),hero:parseFloat(getComputedStyle(document.querySelector('h1')).fontSize),project:parseFloat(getComputedStyle(document.querySelector('.featured h3')).fontSize),nav:parseFloat(getComputedStyle(document.querySelector('.navlinks')).fontSize)}));
+ expect(sizes.body).toBe(16);expect(sizes.hero).toBeLessThanOrEqual(56);expect(sizes.project).toBeGreaterThanOrEqual(26);expect(sizes.nav).toBeGreaterThanOrEqual(13);
+});
+test('workspace typography and editable controls are readable',async({page})=>{
+ await show(page,'audit');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+ const sizes=await page.evaluate(()=>({body:parseFloat(getComputedStyle(document.body).fontSize),nav:parseFloat(getComputedStyle(document.querySelector('.nav-link')).fontSize),input:parseFloat(getComputedStyle(document.querySelector('#auditThreshold')).fontSize),width:window.innerWidth}));
+ expect(sizes.body).toBe(15);expect(sizes.nav).toBe(14);expect(sizes.input).toBe(sizes.width<=800?16:14);
+});
