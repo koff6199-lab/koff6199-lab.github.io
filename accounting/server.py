@@ -67,8 +67,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Host") != f"{HOST}:{PORT}":
             return self.respond(403, {"error":"Invalid host"})
-        if self.path in ("/", "/accounting/"):
+        if self.path == "/":
+            self.send_response(302)
+            self.send_header("Location", "/accounting/")
+            self.end_headers()
+            return
+        if self.path == "/accounting/":
             return self.respond(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        assets = {"/accounting/" + name: (name, mime) for name, mime in (
+            ("engine.js", "text/javascript"), ("statements.js", "text/javascript"),
+            ("app.js", "text/javascript"), ("styles.css", "text/css"))}
+        if self.path in assets:
+            name, mime = assets[self.path]
+            return self.respond(200, PAGE.with_name(name).read_bytes(), mime + "; charset=utf-8")
         self.respond(404, {"error":"Not found"})
     def do_POST(self):
         if self.path != "/api/review":
