@@ -1,0 +1,57 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+
+const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const engine = script.slice(script.indexOf("function analyze("), script.indexOf("const sample="));
+const analyze = vm.runInNewContext(engine + "\n analyze;");
+const tsv = (...rows) => rows.map(row => row.join("\t")).join("\n");
+
+test("balanced grouped entries", () => {
+ const a = analyze(tsv(["A","Cash","1000",""],["A","Sales","","1000"],["B","Expense","80.50",""],["B","Cash","","80.50"]));
+ assert.equal(a.debit,108050); assert.equal(a.credit,108050);
+ assert.equal(a.entryCount,2); assert.equal(a.unbalancedCount,0);
+});
+test("offsetting transaction errors", () => {
+ const a = analyze(tsv(["A","Cash","100",""],["B","Revenue","","100"]));
+ assert.equal(a.difference,0); assert.equal(a.unbalancedCount,2);
+});
+test("noncontiguous entry lines", () => {
+ const a = analyze(tsv(["A","Cash","10",""],["B","Cash","5",""],["A","Revenue","","10"],["B","Revenue","","5"]));
+ assert.equal(a.entryCount,2); assert.equal(a.unbalancedCount,0);
+});
+test("legacy three-column format", () => {
+ const a = analyze(tsv(["Cash","10",""],["Revenue","","10"]));
+ assert.equal(a.grouped,false); assert.equal(a.difference,0);
+});
+test("exact decimal arithmetic", () => {
+ assert.equal(analyze(tsv(["Cash","0.10",""],["Revenue","","0.1"])).difference,0);
+});
+test("duplicate checks scoped to entry ID", () => {
+ const a = analyze(tsv(["A","Cash","1",""],["B","Cash","1",""],["B","Cash","1",""]));
+ assert.equal(a.notes.filter(n=>n.includes("duplicate")).length,1);
+});
+test("two-sided and zero rows", () => {
+ assert.equal(analyze(tsv(["Cash","1","1"],["Other","",""])).notes.length,2);
+});
+test("physical row number", () => {
+ assert.match(analyze("\nCash\t1\t1").notes[0],/^Row 2:/);
+});
+test("unbalanced batch", () => {
+ assert.equal(analyze("Cash\t10\t").difference,1000);
+});
+test("CRLF and blank debit or credit", () => {
+ assert.equal(analyze("Cash\t1\t\r\nSales\t\t1\r\n").difference,0);
+});
+test("500 rows accepted", () => {
+ assert.equal(analyze(Array(500).fill("Cash\t1\t0").join("\n")).count,500);
+});
+for (const [name,input] of [
+ ["empty",""], ["negative","Cash\t-1\t0"], ["excess decimals","Cash\t1.001\t0"],
+ ["mixed width","A\tCash\t1\t\nCash\t1\t0"], ["missing ID","\tCash\t1\t0"],
+ ["missing account","\t1\t0"], ["exponent","Cash\t1e3\t0"],
+ ["comma","Cash\t1,000\t0"], ["too many rows",Array(501).fill("Cash\t1\t0").join("\n")]
+]) test("reject "+name,()=>assert.throws(()=>analyze(input)));
