@@ -1,4 +1,23 @@
-# Nairu Gomoku · 奶茹五子棋
+# Koff Lab — Project collection
+
+A personal collection of browser-based projects and experiments.
+
+| Project | Scope | Documentation |
+| --- | --- | --- |
+| Ledger Lab | AI-assisted accounting utility prototype; no live model API | [Project README](accounting/README.md) |
+| Nairu Gomoku | Hosted browser game build | See below |
+| dwell-on-something | Upstream AI companion fork | [Fork repository](https://github.com/koff6199-lab/dwell-on-something) |
+
+## Project portfolio
+
+- [Portfolio page source](portfolio/index.html) · [Intended online portfolio](https://koff6199-lab.github.io/portfolio/)
+- [Ledger Lab source](accounting/index.html) · [Intended online tool](https://koff6199-lab.github.io/accounting/)
+
+The online addresses require an active GitHub Pages deployment. The original game remains the root page; additional tools live in separate directories.
+
+---
+
+## Nairu Gomoku · 奶茹五子棋
 
 A Chinese-language browser game for Gomoku (Five in a Row).
 
