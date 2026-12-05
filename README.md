@@ -1,57 +1,38 @@
-# Koff Lab — Project collection
+# Koff Lab
 
-A personal collection of browser-based projects and experiments.
+Small web projects and experiments in accounting and AI-assisted development.
 
-| Project | Scope | Documentation |
-| --- | --- | --- |
-| Ledger Lab | Accounting review prototype with optional local Grok backend | [Project README](accounting/README.md) |
-| Nairu Gomoku | Hosted browser game build | See below |
-| dwell-on-something | Upstream AI companion fork | [Fork repository](https://github.com/koff6199-lab/dwell-on-something) |
+[Portfolio](https://koff6199-lab.github.io/portfolio/) · [GitHub profile](https://github.com/koff6199-lab)
 
-## Project portfolio
+## Projects
 
-- [Portfolio page source](portfolio/index.html) · [Intended online portfolio](https://koff6199-lab.github.io/portfolio/)
-- [Ledger Lab source](accounting/index.html) · [Intended online tool](https://koff6199-lab.github.io/accounting/)
+| Project | Description |
+| --- | --- |
+| [Ledger Lab](accounting/) | Journal entry review, exception detection and optional local Grok integration. [Open tool](https://koff6199-lab.github.io/accounting/) |
+| [Nairu Gomoku](https://github.com/koff6199-lab/Ru) | Hosted build of a browser-based Five in a Row game. [Play](https://koff6199-lab.github.io/) |
+| [dwell-on-something](https://github.com/koff6199-lab/dwell-on-something) | Fork of an AI companion project. [Upstream](https://github.com/xinwithyu/dwell-on-something) |
 
-The online addresses require an active GitHub Pages deployment. The original game remains the root page; additional tools live in separate directories.
+## Ledger Lab
 
----
+The accounting tool runs in the browser without an account or API key. It checks batch and individual entry balances, flags potential exceptions and prepares review prompts. An optional local Python backend supports the Grok Responses API; live API testing is pending.
 
-## Nairu Gomoku · 奶茹五子棋
+- [Getting started and input examples](accounting/README.md)
+- [Automated tests](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml)
+- [Journal engine tests](accounting/test_ledger.cjs) and [mock API tests](accounting/test_server.py)
 
-A Chinese-language browser game for Gomoku (Five in a Row).
+## Repository layout
 
-## Game modes
+```text
+index.html        Hosted game (original site entry)
+portfolio/        Personal project website
+accounting/       Ledger Lab, documentation and tests
+profile/          Draft profile README
+```
 
-- **Computer opponent:** challenge Nairu.
-- **Local multiplayer:** two players share a screen.
-- **Online multiplayer:** play remotely using the game's online mode.
+The original game remains at the root. Its two hosted builds are not separate original projects. Online multiplayer and individual authorship have not been independently established. Ledger Lab was developed with AI assistance; the companion project is credited to its upstream author.
 
-## Technical overview
+## Local use
 
-- Single-page HTML, CSS and JavaScript build in `index.html`.
-- Mobile-friendly viewport and light/dark themes.
-- Theme preferences saved locally in the browser.
-- Browser compatibility checks and an error recovery screen.
+Open `accounting/index.html` in a modern browser, or serve this repository using `python3 -m http.server 8000`. The static version needs no API credentials. See the [accounting documentation](accounting/README.md) for optional backend setup.
 
-## Getting started
-
-Open `index.html` in a recent version of Chrome, Edge or Safari. Alternatively, serve the directory with `python -m http.server 8000` and open `http://localhost:8000/`.
-
-Online multiplayer requires network access and may depend on external services. Live multiplayer availability has not been independently verified.
-
-## Project status
-
-This repository hosts a web build of the game. Original authorship and individual component contributions should be documented separately where applicable.
-
-## Planned improvements
-
-- Test local and online gameplay across mobile and desktop browsers.
-- Document networking dependencies and deployment steps.
-- Record changes between builds and credit upstream contributions where applicable.
-
-## Website deployment
-
-This repository uses the naming convention for a GitHub Pages user site. If Pages is enabled, the intended site address is [koff6199-lab.github.io](https://koff6199-lab.github.io/).
-
-The [Ru repository](https://github.com/koff6199-lab/Ru) contains a related build of the same game.
+For GitHub Pages status, see [deployments and workflow runs](https://github.com/koff6199-lab/koff6199-lab.github.io/actions).
