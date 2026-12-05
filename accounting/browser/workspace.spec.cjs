@@ -61,3 +61,35 @@ test('responsive layout and local prompt',async({page})=>{
  await expect(page.locator('#output')).toContainText('1,080.50');
  await expect(page.locator('#output')).not.toContainText('Cash');
 });
+
+test('guided workflow creates all reports',async({page})=>{
+ await page.locator('#fullExample').click();
+ await expect(page.locator('#workflowStatus')).toContainText('Reports generated');
+ await expect(page.locator('#statementIncome tr').filter({hasText:'Net profit'})).toContainText('919.50');
+ await expect(page.locator('#classRows select')).toHaveCount(4);
+ await expect(page.locator('#statementExport')).toBeEnabled();
+});
+test('CSV imports and category suggestions',async({page})=>{
+ await page.locator('#file').setInputFiles({name:'journal.csv',mimeType:'text/csv',buffer:Buffer.from('Entry ID,Account,Debit,Credit\nA,Cash,20,\nA,Capital,,20')});
+ await expect(page.locator('#debit')).toHaveText('20.00');
+ await page.locator('#openingFile').setInputFiles({name:'opening.csv',mimeType:'text/csv',buffer:Buffer.from('Account,Debit,Credit\nCash,0,0')});
+ await expect(page.locator('#openingFileStatus')).toContainText('Opening balances loaded');
+ await page.locator('#classify').click();
+ await page.locator('#applySuggestions').click();
+ await expect(page.locator('#classStatus')).toContainText('0 of 2');
+ await page.locator('#generateAll').click();
+ await expect(page.locator('#workflowStatus')).toContainText('Reports generated');
+});
+test('project save and restore',async({page})=>{
+ await page.locator('#fullExample').click();
+ const downloaded=page.waitForEvent('download');
+ await page.locator('#saveProject').click();
+ const file=await downloaded;
+ expect(file.suggestedFilename()).toBe('ledger-project.json');
+ const path=await file.path();
+ await page.locator('#clear').click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('#projectFile').setInputFiles(path);
+ await expect(page.locator('#workflowStatus')).toContainText('Project restored');
+ await expect(page.locator('#statementIncome tr').filter({hasText:'Net profit'})).toContainText('919.50');
+});
