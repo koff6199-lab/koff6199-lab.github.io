@@ -1,13 +1,7 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
 const { test } = require("node:test");
 
-const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const engine = script.slice(script.indexOf("function analyze("), script.indexOf("const sample="));
-const analyze = vm.runInNewContext(engine + "\n analyze;");
+const {analyze,accountSummary,summaryCsv,trialBalance,trialCsv,reportCsv,inspectJournal,workingPaper,workpaperCsv}=require("./engine.js");
 const tsv = (...rows) => rows.map(row => row.join("\t")).join("\n");
 
 test("balanced grouped entries", () => {
@@ -56,7 +50,6 @@ for (const [name,input] of [
  ["comma","Cash\t1,000\t0"], ["too many rows",Array(501).fill("Cash\t1\t0").join("\n")]
 ]) test("reject "+name,()=>assert.throws(()=>analyze(input)));
 
-const { accountSummary, summaryCsv } = vm.runInNewContext(engine + "\n ({accountSummary, summaryCsv});");
 test("aggregate recurring account movements", () => {
  const rows=accountSummary(tsv(["A","Cash","100",""],["A","Sales","","100"],["B","Expense","25",""],["B","Cash","","25"]));
  const cash=rows.find(r=>r.name==="Cash");
@@ -96,7 +89,6 @@ test("summary sent to backend excludes account names",()=>{
  assert.equal(JSON.stringify(a).includes("Secret account"),false);
 });
 
-const { trialBalance, trialCsv, reportCsv } = vm.runInNewContext(engine + "\n ({trialBalance, trialCsv, reportCsv});");
 const journal = tsv(["A","Cash","100",""],["A","Revenue","","100"]);
 test("opening balances roll forward to closing",()=>{
  const t=trialBalance(journal,tsv(["Cash","500",""],["Capital","","500"]));
@@ -142,7 +134,6 @@ test("exception export escapes embedded quotes",()=>{
  assert.match(reportCsv(["Source","Exception"],[["Journal",'Row "1"']]),/"Journal","Row ""1"""/);
 });
 
-const { inspectJournal, workingPaper, workpaperCsv } = vm.runInNewContext(engine + "\n ({inspectJournal, workingPaper, workpaperCsv});");
 test("duplicate references original physical row",()=>{
  const r=inspectJournal("\nA\tCash\t10\t\n\nA\tCash\t10\t");
  const flag=r.exceptions.find(e=>e.code==="J02");
@@ -190,4 +181,49 @@ test("workpaper export neutralizes spreadsheet formulas",()=>{
  const p=workingPaper("A\tCash\t10\t","",{reference:"=1+1"},[{comment:"@formula"}],"2026-12-05T00:00:00Z");
  assert.equal(workpaperCsv(p).includes("\"'=1+1\""),true);
  assert.equal(workpaperCsv(p).includes("\"'@formula\""),true);
+});
+
+const {statements,statementsCsv}=require("./statements.js");
+const sampleJournal=tsv(["A","Cash","1000",""],["A","Sales revenue","","1000"],["B","Office supplies","80.50",""],["B","Cash","","80.50"]);
+const sampleOpening=tsv(["Cash","5000",""],["Capital","","5000"]);
+const sampleMapping=tsv(["Cash","current_asset"],["Capital","equity"],["Office supplies","operating_expense"],["Sales revenue","revenue"]);
+const metric=(rows,name)=>rows.find(r=>r[0]===name)[1];
+test("income statement and balance sheet reconcile",()=>{
+ const s=statements(sampleJournal,sampleOpening,sampleMapping);
+ assert.equal(metric(s.income,"Net profit"),91950);
+ assert.equal(metric(s.balance,"Total assets"),591950);
+ assert.equal(metric(s.balance,"Total equity"),591950);
+ assert.equal(metric(s.balance,"Reconciliation difference"),0);
+ assert.equal(metric(s.ratios,"Net margin"),.9195);
+});
+test("zero current liabilities gives unavailable current ratio",()=>{
+ assert.equal(metric(statements(sampleJournal,sampleOpening,sampleMapping).ratios,"Current ratio"),null);
+});
+test("missing, duplicate and unknown mapping rejected",()=>{
+ for(const map of ["Cash\tcurrent_asset",sampleMapping+"\nCash\tcurrent_asset",sampleMapping+"\nUnknown\tequity",sampleMapping.replace("current_asset","asset")])assert.throws(()=>statements(sampleJournal,sampleOpening,map));
+});
+test("unbalanced individual entries cannot generate statements",()=>{
+ assert.throws(()=>statements("A\tCash\t1\t\nB\tCapital\t\t1",sampleOpening,"Cash\tcurrent_asset\nCapital\tequity"));
+});
+test("unbalanced opening and ungrouped journal rejected",()=>{
+ assert.throws(()=>statements(sampleJournal,"Cash\t100\t",sampleMapping));
+ assert.throws(()=>statements("Cash\t1\t\nCapital\t\t1",sampleOpening,"Cash\tcurrent_asset\nCapital\tequity"));
+});
+test("nominal opening balances rejected",()=>{
+ assert.throws(()=>statements(sampleJournal,sampleOpening+"\nOffice supplies\t1\t\nSales revenue\t\t1",sampleMapping));
+});
+test("contra asset signs reduce assets and loss reduces equity",()=>{
+ const j=tsv(["A","Expense","50",""],["A","Accum depreciation","","50"]);
+ const o=tsv(["Equipment","100",""],["Capital","","100"]);
+ const m=tsv(["Expense","operating_expense"],["Accum depreciation","noncurrent_asset"],["Equipment","noncurrent_asset"],["Capital","equity"]);
+ const s=statements(j,o,m);
+ assert.equal(metric(s.income,"Net profit"),-5000);assert.equal(metric(s.balance,"Total assets"),5000);assert.equal(metric(s.balance,"Total equity"),5000);
+ assert.match(statementsCsv(s),/"Income statement","Net profit","-50"/);
+});
+test("liability and gross margin ratios",()=>{
+ const j=tsv(["A","Cash","100",""],["A","Revenue","","100"],["B","COGS","40",""],["B","Cash","","40"]);
+ const o=tsv(["Cash","100",""],["Payable","","50"],["Capital","","50"]);
+ const m=tsv(["Cash","current_asset"],["Payable","current_liability"],["Capital","equity"],["Revenue","revenue"],["COGS","cost_of_sales"]);
+ const s=statements(j,o,m);
+ assert.equal(metric(s.ratios,"Current ratio"),3.2);assert.equal(metric(s.ratios,"Gross margin"),.6);
 });
