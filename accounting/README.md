@@ -1,4 +1,4 @@
-# Ledger Lab
+# Ledger Lab · v0.2
 
 A small browser-based journal review tool for accounting students. Built with AI assistance.
 
@@ -9,6 +9,8 @@ A small browser-based journal review tool for accounting students. Built with AI
 - Batch debit and credit totals using integer cents.
 - Individual journal entry balances when an entry ID is supplied.
 - Possible duplicate lines, two-sided lines and zero amounts.
+- Account-level debit and credit movements, net movements and CSV export.
+- Local UTF-8 TSV import and built-in balanced / exception examples.
 - Optional Grok review of summary totals and flags, without transmitting account names or raw rows.
 
 ## Example
@@ -26,10 +28,11 @@ Expected result: 4 rows, 2 journal entries, debit and credit both 1,080.50, diff
 
 ## Quick start (no API key)
 
-1. Open the browser version and choose **Load sample** to see a working example.
-2. Paste rows copied from Excel or another spreadsheet into **Journal entries**.
-3. Choose **Review entries** and inspect the totals and flags.
-4. Optionally choose **Generate prompt** and copy it into a language model yourself. Nothing is submitted automatically.
+1. Open the browser version and choose **Balanced example** to see a working example.
+2. Paste rows copied from Excel or another spreadsheet into **Journal entries**, or import a UTF-8 `.tsv` or `.txt` file (up to 1 MB).
+3. Choose **Review entries** and inspect the totals, flags and account movement summary. Use **Exception example** to explore an offsetting-error case.
+4. Use **Export CSV** to save the account movement report locally.
+5. Optionally choose **Generate prompt** and copy it into a language model yourself. Nothing is submitted automatically.
 
 ### Input format
 
@@ -50,6 +53,14 @@ B	Revenue		100
 ```
 
 The batch balances, but both entries are unbalanced individually. Ledger Lab flags both. This illustrates why a zero batch difference is not sufficient evidence of correct postings.
+
+## Account movement report
+
+The report groups rows by exact, trimmed account name. Debit and credit movements are added separately, and net movement is shown on the appropriate side. For example, Cash with 1,000.00 debit and 80.50 credit has net debit movement of 919.50.
+
+Opening balances, account classifications and prior-period transactions are not included. This report is not a complete trial balance or financial statement. Review spelling and account naming before relying on the grouping.
+
+The CSV contains account names and amounts and is downloaded to your device. Keep it private. Formula-like account names are prefixed with an apostrophe as a spreadsheet safety precaution. The optional Grok summary excludes account names and raw entries.
 
 ## Run locally
 
@@ -92,10 +103,10 @@ node --test accounting/test_ledger.cjs
 python3 -m unittest discover -s accounting -p 'test_server.py'
 ```
 
-The suite contains 20 journal-engine cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. No API key, network call to Grok or paid request is required. Check the workflow results for CI status.
+The suite contains 28 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. No API key, network call to Grok or paid request is required. Check the workflow results for CI status.
 
 ## Limitations
 
-The logic suite covers offsetting entry imbalances, duplicate scoping, decimal precision, blank fields, row limits and invalid inputs. Full browser and live API integration testing remain outstanding.
+The logic suite covers offsetting entry imbalances, duplicate scoping, decimal precision, blank fields, row limits, invalid inputs, account aggregation, CSV escaping and summary privacy. Full browser and live API integration testing remain outstanding.
 
 Balance checks and exception flags are review indicators, not professional audit findings. Use synthetic or non-sensitive data for external AI review.
