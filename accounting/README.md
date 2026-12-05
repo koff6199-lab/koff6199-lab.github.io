@@ -54,7 +54,11 @@ python accounting/server.py
 
 Open http://127.0.0.1:8765/accounting/ and click **Send summary to Grok**. Each request requires confirmation and may incur API charges. The default model is `grok-4.7`; set `XAI_MODEL` to another supported model if needed. See [Grok API docs](https://docs.x.ai/developers/quickstart).
 
-The server binds only to loopback, checks the request origin and accepts a restricted summary schema. It is not intended for public hosting. No API key is included in this repository. Direct calls have not yet been tested against a funded API account.
+The server uses the xAI Responses API, explicitly labels totals as integer cents, and requests that responses not be stored for later retrieval (this does not guarantee zero provider retention). The server binds only to loopback, checks the request origin and accepts a restricted summary schema. It is not intended for public hosting. No API key is included in this repository. Direct calls have not yet been tested against a funded API account.
+
+## Offline API tests
+
+Run `python3 -m unittest discover -s accounting -p 'test_server.py'` from the repository root. These tests mock the API and require no key or paid request. They do not establish live API availability.
 
 ## Limitations
 
