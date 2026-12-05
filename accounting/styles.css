@@ -57,3 +57,34 @@ label{font-size:12px;font-weight:500;color:var(--muted)}.file-control,.audit-con
 
 /* Reserve green/red for financial status, not the brand. */
 .metric:last-child strong{color:var(--ink)}.workflow-icon{background:var(--selected);color:var(--accent)}.mini-track i{background:var(--accent)}.mini-track i.negative{background:var(--bad)}.good{color:var(--good)}.bad{color:var(--bad)}.local-dot{background:var(--good)}
+
+/* Shared typography scale; preserve native text rendering and numeric precision. */
+:root{--font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--font-display:"Iowan Old Style","Charter","Bitstream Charter",Georgia,serif;--font-data:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--text-body:.9375rem;--text-small:.875rem;--text-caption:.75rem}
+@media screen{
+body{font:400 var(--text-body)/1.6 var(--font-ui);letter-spacing:0}
+.brand-lockup strong{font:600 1.0625rem/1.3 var(--font-ui);letter-spacing:-.025em}.brand-lockup small{font:500 .6875rem/1.5 var(--font-ui);letter-spacing:.07em}
+.nav-group,.sectionno,.eyebrow{font:600 var(--text-caption)/1.5 var(--font-ui);letter-spacing:.07em}
+.worknav .nav-link{font-size:var(--text-small);font-weight:500;line-height:1.4;gap:9px}.worknav .nav-link[aria-current=page]{font-weight:600}
+.sidebar-footer,.local-label,.local-pill,.breadcrumb{font-size:var(--text-caption);line-height:1.5}
+.page-title h1{font:600 clamp(1.75rem,2.5vw,2rem)/1.25 var(--font-ui);letter-spacing:-.03em}
+.subtitle,.panel>p{font-size:var(--text-body);line-height:1.65}.muted,.panel>p.muted{font-size:var(--text-small);line-height:1.6}
+.toolbar-heading h2{font-size:var(--text-small);font-weight:600}.toolbar-heading p{font-size:var(--text-caption)}
+button,.button-link,.upload-button{font:600 var(--text-small)/1.4 var(--font-ui);min-height:40px}
+.panelhead h2{font:600 1.25rem/1.35 var(--font-ui);letter-spacing:-.025em}
+.minor-heading,.workflow-card h3{font:600 1.125rem/1.4 var(--font-ui);letter-spacing:-.02em}
+label,.tablehead{font:500 var(--text-small)/1.5 var(--font-ui)}
+textarea{font:400 .8125rem/1.7 var(--font-data)}
+input:not([type=checkbox]):not([type=file]),select,.metadata input,.filterbar input,.filterbar select,.audit-controls input,.audit-controls select,#auditFormat,.class-table select,.exception-table input,.exception-table select,.audit-table input{font-family:var(--font-ui);font-size:var(--text-small);line-height:1.45;min-width:0;max-width:100%}
+.file-control input,input[type=file],input[type=file]::file-selector-button{font-size:var(--text-caption);font-family:var(--font-ui)}
+.ledger-table,.ledger-table td:not(:first-child),.statement-grid .ledger-table td,.statement-grid .ledger-table th{font-size:var(--text-small);line-height:1.5}
+.ledger-table thead th{font-size:var(--text-caption);line-height:1.5;font-weight:600}
+.statement-grid h3{font-size:1rem;font-weight:600;line-height:1.4}
+.dashboard-card span,.ratio-grid span,.overview-stat span,.overview-stat small,.metric span{font-size:var(--text-small);line-height:1.5}
+.dashboard-card strong,.ratio-grid strong,.audit-section .dashboard-card strong,.metric strong,.overview-stat strong{font:600 clamp(1.25rem,1.85vw,1.5rem)/1.3 var(--font-ui);letter-spacing:-.025em;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
+.overview-heading h3{font-size:1rem;line-height:1.4;font-weight:600}.overview-heading span{font-size:var(--text-caption)}
+.welcome h2{font:400 clamp(2rem,3.8vw,2.75rem)/1.15 var(--font-display);letter-spacing:-.035em}
+.welcome p{font-size:1rem;line-height:1.65}
+.workflow-card p,.workflow-link,.privacy-note,.good,.bad,#auditStatus:not(:empty),#auditSampleStatus:not(:empty),#flags,#workStatus,details summary{font-size:var(--text-small);line-height:1.6}
+footer{font-size:var(--text-caption);line-height:1.5}
+@media(max-width:800px){.page-title h1{font-size:1.75rem}.welcome h2{font-size:2.125rem}.worknav .nav-link{min-height:44px}.brand-lockup strong{font-size:1rem}button,.button-link,.upload-button{min-height:44px}.audit-controls label{min-width:0}.audit-controls select,#auditFormat{width:100%}textarea,input:not([type=checkbox]):not([type=file]),select,.metadata input,.filterbar input,.filterbar select,.audit-controls input,.audit-controls select,#auditFormat,.class-table select,.exception-table input,.exception-table select,.audit-table input{font-size:1rem}.ledger-table{min-width:680px}.statement-grid .ledger-table{min-width:0}.audit-table{min-width:990px}.trial-table{min-width:850px}.exception-table{min-width:900px}.class-table{min-width:540px}.compare-table{min-width:620px}}
+}
