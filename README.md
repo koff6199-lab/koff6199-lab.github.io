@@ -4,7 +4,7 @@ A personal collection of browser-based projects and experiments.
 
 | Project | Scope | Documentation |
 | --- | --- | --- |
-| Ledger Lab | AI-assisted accounting utility prototype; no live model API | [Project README](accounting/README.md) |
+| Ledger Lab | Accounting review prototype with optional local Grok backend | [Project README](accounting/README.md) |
 | Nairu Gomoku | Hosted browser game build | See below |
 | dwell-on-something | Upstream AI companion fork | [Fork repository](https://github.com/koff6199-lab/dwell-on-something) |
 
