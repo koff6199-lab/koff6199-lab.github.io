@@ -129,3 +129,42 @@ test('CSV template downloads',async({page})=>{
  await page.locator('#journalTemplate').click();
  expect((await downloaded).suggestedFilename()).toBe('ledger-journal-template.csv');
 });
+
+test('audit example, screening coverage and review notes',async({page})=>{
+ await page.locator('#auditExample').click();
+ await expect(page.locator('#auditStatus')).toContainText('Screening complete');
+ await expect(page.locator('#auditCoverage')).toContainText('timestamps 3/5');
+ await expect(page.locator('#auditCoverage')).toContainText('complete payment metadata 2/5');
+ await page.locator('#auditRule').selectOption('A05');
+ await expect(page.locator('#auditRows tr')).toHaveCount(2);
+ await page.locator('#auditRows input').first().fill('Confirm invoice and bank evidence');
+ await page.locator('#auditRule').selectOption('A01');
+ await expect(page.locator('#auditRows tr')).toHaveCount(2);
+ await page.locator('#auditRule').selectOption('A05');
+ await expect(page.locator('#auditRows input').first()).toHaveValue('Confirm invoice and bank evidence');
+ await page.locator('#auditSample').click();
+ await expect(page.locator('#auditSampleRows tr')).toHaveCount(3);
+ const before=await page.locator('#auditSampleRows').innerText();
+ await page.locator('#auditSample').click();
+ expect(await page.locator('#auditSampleRows').innerText()).toBe(before);
+ const downloaded=page.waitForEvent('download');
+ await page.locator('#auditExport').click();
+ expect((await downloaded).suggestedFilename()).toBe('ledger-audit-workpaper.csv');
+ await page.locator('#auditThreshold').fill('500');
+ await expect(page.locator('#auditExport')).toBeDisabled();
+ await expect(page.locator('#auditSampleRows tr')).toHaveCount(0);
+});
+test('audit CSV import and targeted selection',async({page})=>{
+ const csv='Entry ID,Posting date,Posted at,Account,Debit,Credit,Prepared by,Vendor,Invoice,Payment ref,Payment amount\nA,2026-01-01,,Cash,100,,,,,,\nA,2026-01-01,,Capital,,100,,,,,';
+ await page.locator('#auditFile').setInputFiles({name:'audit.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+ await expect(page.locator('#auditStatus')).toContainText('Screening complete');
+ await expect(page.locator('#auditCoverage')).toContainText('timestamps 0/1');
+ await page.locator('#auditMethod').selectOption('largest');
+ await page.locator('#auditSize').fill('1');
+ await page.locator('#auditSample').click();
+ await expect(page.locator('#auditSampleRows')).toContainText('A');
+ await expect(page.locator('#auditSampleStatus')).toContainText('1 of 1');
+ await page.locator('#auditClear').click();
+ await expect(page.locator('#auditExport')).toBeDisabled();
+ await expect(page.locator('#auditData')).toBeEmpty();
+});
