@@ -77,7 +77,7 @@ function renderWorkpaper(){
   for(const value of ["Open","Follow-up required","Explained","Correction proposed"]){const option=document.createElement("option");option.value=value;option.textContent=value;select.append(option);}
   select.addEventListener("change",()=>{decisions[i].disposition=select.value;update();});td.append(select);tr.append(td);
   const noteCell=document.createElement("td"),note=document.createElement("input");note.maxLength=500;note.placeholder="Evidence / follow-up";note.setAttribute("aria-label","Review note for "+e.code+" row "+e.row);
-  note.addEventListener("input",()=>{decisions[i].comment=note.value;});noteCell.append(note);tr.append(noteCell);$("workRows").append(tr);
+  note.addEventListener("input",()=>{decisions[i].comment=note.value;filterExceptions();});noteCell.append(note);tr.append(noteCell);$("workRows").append(tr);
  });
  update();$("paperExport").disabled=false;
 }
@@ -276,7 +276,7 @@ function filterExceptions(){
 }
 for(const id of ["ruleFilter","dispositionFilter","exceptionSearch"])$(id).addEventListener("input",filterExceptions);
 function printContent(){
- const area=$("printArea");area.replaceChildren();if(!statementReport)return;
+ const area=$("printArea");area.replaceChildren();if(!statementReport){area.textContent="Generate financial statements before printing a report.";return;}
  const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;area.append(el);return el;};
  node("h1","Ledger Lab | Financial analysis");
  node("p","Reference: "+($("reference").value||"Not supplied")+" · Period end: "+($("period").value||"Not supplied"));
