@@ -31,7 +31,7 @@
   return {income:[["Revenue",v.revenue],["Cost of sales",v.cost_of_sales],["Gross profit",gross],["Operating expenses",v.operating_expense],["Operating profit",operating],["Other income",v.other_income],["Other expenses",v.other_expense],["Profit before tax",pretax],["Income tax",v.income_tax],["Net profit",profit]],balance:[["Current assets",v.current_asset],["Non-current assets",v.noncurrent_asset],["Total assets",assets],["Current liabilities",v.current_liability],["Non-current liabilities",v.noncurrent_liability],["Total liabilities",liabilities],["Equity before current profit",v.equity],["Current-period profit",profit],["Total equity",equity],["Liabilities and equity",liabilities+equity],["Reconciliation difference",difference]],ratios:[["Current ratio",ratio(v.current_asset,v.current_liability),"x"],["Debt-to-assets",ratio(liabilities,assets),"%"],["Debt-to-equity",ratio(liabilities,equity),"x"],["Gross margin",ratio(gross,v.revenue),"%"],["Operating margin",ratio(operating,v.revenue),"%"],["Net margin",ratio(profit,v.revenue),"%"]],warnings:summary.notes.length};
  }
  function statementsCsv(report){
-  const amount=n=>(n/100).toFixed(2);
+  const amount=n=>n/100;
   return engine.reportCsv(["Section","Metric","Amount or ratio"],[...report.income.map(([k,n])=>["Income statement",k,amount(n)]),...report.balance.map(([k,n])=>["Balance sheet",k,amount(n)]),...report.ratios.map(([k,n,unit])=>["Ratios",k,n===null?"N/A":(n*(unit==="%"?100:1)).toFixed(2)+unit])]);
  }
  const api=Object.freeze({categories,statements,statementsCsv});
