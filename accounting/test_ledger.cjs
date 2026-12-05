@@ -227,3 +227,34 @@ test("liability and gross margin ratios",()=>{
  const s=statements(j,o,m);
  assert.equal(metric(s.ratios,"Current ratio"),3.2);assert.equal(metric(s.ratios,"Gross margin"),.6);
 });
+
+const {csvRows,normalizeImport,suggest,validateProject}=require("./workflow.js");
+test("CSV import supports headers and quoted account names",()=>{
+ const input=normalizeImport('Entry ID,Account,Debit,Credit\r\nA,"Cash, bank",100,\r\nA,Capital,,100','csv','journal');
+ assert.equal(analyze(input).difference,0);
+ assert.equal(inspectJournal(input).rows[0].account,"Cash, bank");
+});
+test("Chinese header and UTF-8 BOM",()=>{
+ const input=normalizeImport("\uFEFF凭证号,会计科目,借方,贷方\nA,银行存款,100,\nA,实收资本,,100","csv","journal");
+ assert.equal(analyze(input).debit,10000);
+});
+test("opening import validates debit and credit sides",()=>{
+ assert.throws(()=>normalizeImport("Account,Debit,Credit\nCash,1,2","csv","opening"));
+ assert.equal(normalizeImport("Account,Debit,Credit\nCash,100,\nCapital,,100","csv","opening"),"Cash\t100\t\nCapital\t\t100");
+});
+test("malformed CSV is rejected",()=>{
+ for(const s of ['"unclosed','a,"x"oops,c','a,b"c,d'])assert.throws(()=>csvRows(s));
+});
+test("ambiguous categories remain unassigned",()=>{
+ assert.equal(suggest("银行存款"),"current_asset");assert.equal(suggest("Cash"),"current_asset");assert.equal(suggest("Other account"),"");
+});
+const projectExample={schema:1,journal:"A\tCash\t10\t",opening:"",mapping:"",reference:"GL",period:"",preparer:"",decisions:[{disposition:"Explained",comment:"Review"}]};
+test("project format validates exception notes",()=>{
+ assert.equal(validateProject(projectExample).reference,"GL");
+ assert.throws(()=>validateProject({...projectExample,decisions:[...projectExample.decisions,...projectExample.decisions]}));
+ assert.throws(()=>validateProject({...projectExample,schema:2}));
+});
+test("project rejects malformed financial input",()=>{
+ assert.throws(()=>validateProject({...projectExample,journal:"Cash\t-1\t0"}));
+ assert.throws(()=>validateProject({...projectExample,opening:"Cash\t1\t2"}));
+});
