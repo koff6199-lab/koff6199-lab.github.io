@@ -8,7 +8,7 @@
 <footer>Educational use only. No live model integration, no data upload, and no claim of professional audit assurance.</footer></main>
 <script>
 function analyze(input){
- const lines=input.trim().split(/\r?\n/).filter(l=>l.trim());
+ const lines=input.split(/\r?\n/).filter(l=>l.trim());
  if(!input.trim()||lines.length>500)throw Error("Enter 1–500 rows.");
  const cents=s=>{s=s.trim();if(!s)return 0;if(!/^\d{1,10}(?:\.\d{1,2})?$/.test(s))throw Error("Amounts must be non-negative, with up to 2 decimal places.");const [a,b=""]=s.split(".");return Number(a)*100+Number((b+"00").slice(0,2));};
  let debit=0,credit=0;const notes=[],seen=new Set();
