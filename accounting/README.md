@@ -1,4 +1,4 @@
-# Ledger Lab · v0.6
+# Ledger Lab · v0.7
 
 A local-first financial reconciliation workspace for accounting education and prototyping. Built with AI assistance.
 
@@ -149,7 +149,19 @@ The example produces revenue 1,000.00, net profit 919.50, assets 5,919.50 and eq
 | Operating margin | Operating profit / revenue |
 | Net margin | Net profit / revenue |
 
-Ratios with non-positive denominators are unavailable. The statements are simplified management reports; they do not establish compliance with a reporting standard. No cash flow statement, comparative-period analysis or consolidation is included.
+Ratios with non-positive denominators are unavailable. The statements are simplified management reports; they do not establish compliance with a reporting standard. No cash flow statement or consolidation is included.
+
+## Dashboard and comparative analysis
+
+Generate statements to view revenue, gross profit, operating profit, net profit, assets, liabilities and equity. Bars represent absolute amounts on a shared scale; signed amounts remain visible.
+
+Import an earlier saved project under **Period comparison**. Its statements are recalculated without replacing the current workspace. Confirm comparable entity, currency, accounting policies and period length before viewing or exporting the comparison. Where both dates are supplied, the prior period must precede the current one. Amount changes are current minus prior; growth is reported only when the prior amount is positive. Ratio movements are expressed in percentage points or multiples. No annualization or currency conversion is performed.
+
+Use **Print / PDF** to open the browser print dialog for a formatted report of statements, ratios and any confirmed comparison. Select the browser's PDF destination if available. The report includes self-entered metadata and a device timestamp, not formal approval. Prior comparison files are held in memory only and are not included in the saved current project.
+
+### Review workflow
+
+Download a CSV template for journal or opening balances from the corresponding input section. Filter exceptions by rule, disposition or search text; exported workpapers retain all exceptions, including those hidden by filters.
 
 ## Run locally
 
@@ -164,7 +176,7 @@ node --test accounting/test_ledger.cjs
 python3 -m unittest discover -s accounting -p 'test_server.py'
 ```
 
-The suite contains 69 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
+The suite contains 75 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
 
 ### Browser regression tests
 
