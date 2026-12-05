@@ -255,7 +255,11 @@ test('workspace layout has no page overflow in all views and dark mode',async({p
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
   await expect(page.locator('[data-view="'+id+'"]')).toHaveAttribute('aria-current','page');
  }
+ await show(page,'overview');
+ await page.locator('#fullExample').click();
+ await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
  await page.emulateMedia({media:'print'});
+ await expect(page.locator('#printArea')).toContainText('919.50');
  await expect(page.locator('.sidebar')).toBeHidden();
  await expect(page.locator('#mainContent')).toBeHidden();
  await expect(page.locator('#printArea')).toBeVisible();
