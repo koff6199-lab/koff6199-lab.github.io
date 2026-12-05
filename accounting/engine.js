@@ -48,7 +48,7 @@ function workingPaper(journal,opening,metadata,decisions,createdAt){
   ["Opening balance",!trial?"Not performed":trial.openingDifference?"Exception":"Pass"],
   ["Closing balance",!trial?"Not performed":trial.closingDifference?"Exception":"Pass"]
  ];
- const rows=[["Report reference",metadata.reference||""],["Period end",metadata.period||""],["Prepared by (self-reported)",metadata.preparer||""],["Exported at (device UTC)",createdAt],["Tool version","0.4"],["Journal rows",s.count],["Scope","Review of supplied data only; no assurance"]];
+ const rows=[["Report reference",metadata.reference||""],["Period end",metadata.period||""],["Prepared by (self-reported)",metadata.preparer||""],["Exported at (device UTC)",createdAt],["Tool version","0.5"],["Journal rows",s.count],["Scope","Review of supplied data only; no assurance"]];
  return {metadata:rows,controls,exceptions:inspected.exceptions.map((e,i)=>({...e,disposition:decisions[i]?.disposition||"Open",comment:decisions[i]?.comment||""})),summary:s};
 }
 function workpaperCsv(paper){
