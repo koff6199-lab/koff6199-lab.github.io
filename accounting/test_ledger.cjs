@@ -95,3 +95,49 @@ test("summary sent to backend excludes account names",()=>{
  const a=analyze("Secret account\t10\t0");
  assert.equal(JSON.stringify(a).includes("Secret account"),false);
 });
+
+const { trialBalance, trialCsv, reportCsv } = vm.runInNewContext(engine + "\n ({trialBalance, trialCsv, reportCsv});");
+const journal = tsv(["A","Cash","100",""],["A","Revenue","","100"]);
+test("opening balances roll forward to closing",()=>{
+ const t=trialBalance(journal,tsv(["Cash","500",""],["Capital","","500"]));
+ assert.equal(t.rows.find(r=>r.name==="Cash").closeDebit,60000);
+ assert.equal(t.rows.find(r=>r.name==="Revenue").closeCredit,10000);
+ assert.equal(t.rows.find(r=>r.name==="Capital").closeCredit,50000);
+ assert.equal(t.openingDifference,0);assert.equal(t.closingDifference,0);
+});
+test("closing balance can cross from debit to credit",()=>{
+ const t=trialBalance(tsv(["A","Cash","","100"],["A","Expense","100",""]),tsv(["Cash","20",""],["Capital","","20"]));
+ const cash=t.rows.find(r=>r.name==="Cash");
+ assert.equal(cash.closeDebit,0);assert.equal(cash.closeCredit,8000);
+});
+test("opening-only accounts and new accounts included",()=>{
+ const t=trialBalance(journal,tsv(["Inventory","20",""],["Capital","","20"]));
+ assert.equal(t.rows.length,4);
+ assert.equal(t.rows.find(r=>r.name==="Inventory").closeDebit,2000);
+});
+test("opening imbalance propagates",()=>{
+ const t=trialBalance(journal,"Cash\t20\t");
+ assert.equal(t.openingDifference,2000);assert.equal(t.closingDifference,2000);
+});
+test("closing difference equals opening plus journal difference",()=>{
+ const t=trialBalance("Cash\t2\t","Cash\t20\t");
+ assert.equal(t.closingDifference,t.openingDifference+200);
+});
+test("explicit zero openings accepted",()=>{
+ const t=trialBalance(journal,"Cash\t0\t0");
+ assert.equal(t.openingDifference,0);assert.equal(t.closingDifference,0);
+});
+for(const [name,opening] of [["missing",""],["duplicate","Cash\t1\t\nCash\t2\t"],["two-sided","Cash\t1\t2"],["negative","Cash\t-1\t"],["missing account","\t1\t"],["wrong width","Cash\t1"],["excess decimal","Cash\t0.001\t"]]){
+ test("reject "+name+" opening",()=>assert.throws(()=>trialBalance(journal,opening)));
+}
+test("trial CSV contains closing totals",()=>{
+ const t=trialBalance(journal,tsv(["Cash","500",""],["Capital","","500"]));
+ assert.match(trialCsv(t),/"Total","500\.00","500\.00","100\.00","100\.00","600\.00","600\.00"/);
+});
+test("trial export protects formula-like account names",()=>{
+ const t=trialBalance(journal,"=1+1\t0\t0");
+ assert.equal(trialCsv(t).includes("\"'=1+1\""),true);
+});
+test("exception export escapes embedded quotes",()=>{
+ assert.match(reportCsv(["Source","Exception"],[["Journal",'Row "1"']]),/"Journal","Row ""1"""/);
+});
