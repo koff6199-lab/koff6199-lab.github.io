@@ -1,11 +1,12 @@
 "use strict";
 const {analyze,inspectJournal,accountSummary,summaryCsv,trialBalance,reportCsv,trialCsv,workingPaper,workpaperCsv}=window.LedgerEngine;
 const {statements,statementsCsv,categories}=window.LedgerStatements;
+const {normalizeImport,suggest,validateProject}=window.LedgerWorkflow;
 const sample="J001\tCash\t1000.00\t\nJ001\tSales revenue\t\t1000.00\nJ002\tOffice supplies\t80.50\t\nJ002\tCash\t\t80.50";
 const $=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 let last=null, movements=[], trial=null, decisions=[];
-function reset(){clearWorkpaper();clearTrial();$("flagExport").disabled=true;last=null;movements=[];$("accountRows").replaceChildren();$("accountTotals").replaceChildren();$("accountStatus").textContent="Run a review to see account movements.";$("export").disabled=true;["debit","credit","difference"].forEach(id=>$(id).textContent="—");$("status").textContent="Run a review to see the result.";$("status").className="";$("groupStatus").textContent="";$("flags").replaceChildren();$("output").textContent="No prompt generated.";$("copy").disabled=true;$("copyStatus").textContent="";}
+function reset(){clearClassifications();clearWorkpaper();clearTrial();$("flagExport").disabled=true;last=null;movements=[];$("accountRows").replaceChildren();$("accountTotals").replaceChildren();$("accountStatus").textContent="Run a review to see account movements.";$("export").disabled=true;["debit","credit","difference"].forEach(id=>$(id).textContent="—");$("status").textContent="Run a review to see the result.";$("status").className="";$("groupStatus").textContent="";$("flags").replaceChildren();$("output").textContent="No prompt generated.";$("copy").disabled=true;$("copyStatus").textContent="";}
 function review(){reset();try{last=analyze($("entries").value);movements=accountSummary($("entries").value);renderAccounts();renderWorkpaper();$("flagExport").disabled=false;for(const id of ["debit","credit","difference"])$(id).textContent=money(last[id]);$("status").textContent=last.count+" rows · "+(last.difference===0?"Batch balances":"Batch is out of balance");$("status").className=last.difference===0&&last.unbalancedCount===0&&last.grouped&&!last.notes.length?"good":"bad";$("groupStatus").textContent=last.grouped?last.entryCount+" journal entries · "+last.unbalancedCount+" unbalanced entries":"Batch-only review — supply entry IDs to check individual transactions.";for(const n of last.notes.length?last.notes:["No simple exception flags."]){const li=document.createElement("li");li.textContent=n;$("flags").append(li);}}catch(e){$("status").textContent=e.message;$("status").className="bad";}}
 $("entries").addEventListener("input",reset);$("run").onclick=review;$("sample").onclick=()=>{$("entries").value=sample;review();};$("clear").onclick=()=>{$("entries").value="";reset();};$("prompt").onclick=()=>{if(!last)review();if(!last)return;$("output").textContent="Act as an accounting tutor. Review this journal batch based only on the aggregate results. Rows: "+last.count+"; total debit: "+money(last.debit)+"; total credit: "+money(last.credit)+"; difference: "+money(last.difference)+". Entry-level review: "+(last.grouped?last.entryCount+" entries, "+last.unbalancedCount+" unbalanced":"not performed")+". Flags: "+(last.notes.join(" ")||"None")+". Explain possible causes, what evidence to inspect, and the limits of these checks. Do not invent transaction details or assume the entries are correct.";$("copy").disabled=false;};$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("output").textContent);$("copyStatus").textContent="Copied.";}catch{$("copyStatus").textContent="Select and copy the prompt manually.";}};const exceptionSample="J001\tCash\t100\t\nJ002\tSales revenue\t\t100\nJ003\tOffice supplies\t0\t0";
 function renderAccounts(){
@@ -29,13 +30,13 @@ for(const id of ["sample","sampleIssues","clear"])$(id).addEventListener("click"
 $("file").addEventListener("change",async()=>{
  const file=$("file").files[0],id=++fileRequest;if(!file)return;
  if(file.size>1024*1024){$("fileStatus").textContent="File exceeds the 1 MB limit.";$("file").value="";return;}
- try{const value=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(id!==fileRequest)return;$("entries").value=value;$("entries").dispatchEvent(new Event("ledger-import"));review();$("fileStatus").textContent="File loaded locally. Check the review status above.";}
- catch{if(id===fileRequest)$("fileStatus").textContent="Could not read a UTF-8 text file.";}
+ try{const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(id!==fileRequest)return;const value=normalizeImport(text,/\.csv$/i.test(file.name)?"csv":"tsv","journal");$("entries").value=value;$("entries").dispatchEvent(new Event("ledger-import"));review();$("fileStatus").textContent="File loaded locally. Check the review status above.";}
+ catch(e){if(id===fileRequest)$("fileStatus").textContent=e.message;}
  finally{if(id===fileRequest)$("file").value="";}
 });
 
 function clearTrial(){clearStatements();trial=null;$("trialRows").replaceChildren();$("trialTotals").replaceChildren();$("trialExport").disabled=true;$("trialStatus").textContent="";$("trialStatus").className="";}
-function downloadReport(filename,content){const blob=new Blob(["\ufeff",content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function downloadReport(filename,content){const json=filename.endsWith(".json");const blob=new Blob(json?[content]:["\ufeff",content],{type:json?"application/json":"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function buildTrial(){
  clearTrial();
  try{
@@ -50,8 +51,8 @@ function buildTrial(){
   $("trialStatus").className=clean?"good":"bad";$("trialExport").disabled=false;
  }catch(e){$("trialStatus").textContent=e.message;$("trialStatus").className="bad";}
 }
-$("opening").addEventListener("input",clearTrial);
-$("openSample").onclick=()=>{$("opening").value="Cash\t5000\t\nCapital\t\t5000";clearTrial();};
+$("opening").addEventListener("input",()=>{clearTrial();clearClassifications();openingRequest++;});
+$("openSample").onclick=()=>{$("opening").value="Cash\t5000\t\nCapital\t\t5000";clearTrial();clearClassifications();openingRequest++;};
 $("buildTrial").onclick=buildTrial;
 $("trialExport").onclick=()=>{if(trial)downloadReport("ledger-trial-balance.csv",trialCsv(trial));};
 $("flagExport").onclick=()=>{if(last)downloadReport("ledger-exceptions.csv",reportCsv(["Source","Exception"],last.notes.map(note=>["Journal",note])));};
@@ -104,20 +105,20 @@ function renderStatementTable(target,rows){
   tr.append(th,td);target.append(tr);
  }
 }
-$("mapping").addEventListener("input",clearStatements);
+$("mapping").addEventListener("input",()=>{clearStatements();clearClassifications();});
 $("mapTemplate").onclick=()=>{
  clearStatements();
  try{
   const t=trialBalance($("entries").value,$("opening").value);
   const previous=new Map($("mapping").value.split(/\r?\n/).filter(l=>l.includes("\t")).map(l=>{const p=l.split("\t");return [p[0].trim(),p[1].trim()];}));
   $("mapping").value=t.rows.map(r=>r.name+"\t"+(categories.includes(previous.get(r.name))?previous.get(r.name):"")).join("\n");
-  $("statementStatus").textContent="Template created. Assign a valid category to every account.";
+  $("statementStatus").textContent="Template created. Assign a valid category to every account.";$("advancedMap").open=true;
  }catch(e){$("statementStatus").textContent=e.message;$("statementStatus").className="bad";}
 };
 $("mapExample").onclick=()=>{
  clearStatements();
  $("mapping").value="Cash\tcurrent_asset\nCapital\tequity\nOffice supplies\toperating_expense\nSales revenue\trevenue";
- $("statementStatus").textContent="Example mapping loaded for the balanced journal and example openings. Verify classifications against your data.";
+ $("statementStatus").textContent="Example mapping loaded for the balanced journal and example openings. Verify classifications against your data.";$("advancedMap").open=true;
 };
 $("buildStatements").onclick=()=>{
  clearStatements();
@@ -135,6 +136,89 @@ $("buildStatements").onclick=()=>{
 };
 $("statementExport").onclick=()=>{if(statementReport)downloadReport("ledger-financial-statements.csv",statementsCsv(statementReport));};
 $("clear").addEventListener("click",()=>{$("mapping").value="";clearStatements();});
+
+
+let openingRequest=0,projectRequest=0;
+function clearClassifications(){
+ $("classRows").replaceChildren();$("applySuggestions").disabled=true;
+ $("classStatus").textContent="Prepare classifications to select account categories.";
+}
+const labels=["Current assets","Non-current assets","Current liabilities","Non-current liabilities","Equity","Revenue","Cost of sales","Operating expenses","Other income","Other expenses","Income tax"];
+function prepareClassifications(){
+ clearClassifications();
+ try{
+  const t=trialBalance($("entries").value,$("opening").value);
+  const saved=new Map($("mapping").value.split(/\r?\n/).filter(l=>l.includes("\t")).map(l=>{const p=l.split("\t");return [p[0].trim(),p[1].trim()];}));
+  for(const r of t.rows){
+   const tr=document.createElement("tr"),name=document.createElement("td"),proposal=document.createElement("td"),cell=document.createElement("td"),select=document.createElement("select");
+   name.textContent=r.name;proposal.textContent=suggest(r.name)?labels[categories.indexOf(suggest(r.name))]:"No suggestion";
+   select.setAttribute("aria-label","Category for "+r.name);
+   for(const [value,label] of [["","Choose category"],...categories.map((v,i)=>[v,labels[i]])]){const opt=document.createElement("option");opt.value=value;opt.textContent=label;select.append(opt);}
+   select.value=categories.includes(saved.get(r.name))?saved.get(r.name):"";
+   select.addEventListener("change",syncClassifications);cell.append(select);tr.append(name,proposal,cell);$("classRows").append(tr);
+  }
+  syncClassifications();$("applySuggestions").disabled=false;
+ }catch(e){$("classStatus").textContent=e.message;}
+}
+function syncClassifications(){
+ const rows=Array.from($("classRows").children);
+ $("mapping").value=rows.filter(tr=>tr.querySelector("select").value).map(tr=>tr.cells[0].textContent+"\t"+tr.querySelector("select").value).join("\n");
+ const remaining=rows.filter(tr=>!tr.querySelector("select").value).length;
+ $("classStatus").textContent=remaining+" of "+rows.length+" accounts need classification. Confirm categories against the chart of accounts.";
+ clearStatements();
+}
+$("classify").onclick=prepareClassifications;
+$("applySuggestions").onclick=()=>{
+ for(const tr of $("classRows").children){const select=tr.querySelector("select");if(!select.value)select.value=suggest(tr.cells[0].textContent);}
+ syncClassifications();
+};
+$("openingFile").addEventListener("change",async()=>{
+ const file=$("openingFile").files[0],id=++openingRequest;if(!file)return;
+ try{if(file.size>1048576)throw Error("File exceeds the 1 MB limit.");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());if(id!==openingRequest)return;
+ $("opening").value=normalizeImport(text,/\.csv$/i.test(file.name)?"csv":"tsv","opening");clearTrial();clearClassifications();$("openingFileStatus").textContent="Opening balances loaded.";
+ }catch(e){if(id===openingRequest)$("openingFileStatus").textContent=e.message;}finally{if(id===openingRequest)$("openingFile").value="";}
+});
+function generateAll(){
+ $("workflowStatus").textContent="";
+ if(!last)review();
+ if(!last){$("workflowStatus").textContent="Correct journal input before generating reports.";return;}
+ buildTrial();
+ if(!trial){$("workflowStatus").textContent="Enter valid opening balances first.";return;}
+ $("buildStatements").click();
+ if(!statementReport){$("workflowStatus").textContent="Trial balance ready. Review balance exceptions or confirm classifications before generating statements.";prepareClassifications();return;}
+ $("workflowStatus").textContent="Reports generated. Review exceptions and export the required reports.";
+}
+$("generateAll").onclick=generateAll;
+$("fullExample").onclick=()=>{
+ $("clear").click();$("sample").click();$("openSample").click();$("mapExample").click();prepareClassifications();generateAll();
+};
+const projectFields={journal:"entries",opening:"opening",mapping:"mapping",reference:"reference",period:"period",preparer:"preparer"};
+$("saveProject").onclick=()=>{
+ try{
+  const data={schema:1,decisions:decisions.map(d=>({...d}))};
+  for(const [k,id] of Object.entries(projectFields))data[k]=$(id).value;
+  validateProject(data);downloadReport("ledger-project.json",JSON.stringify(data,null,2));$("workflowStatus").textContent="Project exported. Keep the unencrypted file in a secure location.";
+ }catch(e){$("workflowStatus").textContent=e.message;}
+};
+$("projectFile").addEventListener("change",async()=>{
+ const file=$("projectFile").files[0],id=++projectRequest;if(!file)return;
+ try{
+  if(file.size>5*1048576)throw Error("Project exceeds the 5 MB limit.");
+  const data=validateProject(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())));
+  if(id!==projectRequest)return;
+  if(!confirm("Replace current workspace with this project? Save your current project first if needed."))return;
+  cancelImport();openingRequest++;$("openingFile").value="";
+  for(const [k,field] of Object.entries(projectFields))$(field).value=data[k];
+  $("entries").dispatchEvent(new Event("ledger-import"));reset();
+  if(data.journal.trim()){
+   review();
+   data.decisions.forEach((d,i)=>{const row=$("workRows").children[i];if(!row)return;const select=row.querySelector("select"),input=row.querySelector("input");select.value=d.disposition;select.dispatchEvent(new Event("change"));input.value=d.comment;input.dispatchEvent(new Event("input"));});
+  }
+  if(data.opening.trim()&&last){buildTrial();if(data.mapping.trim())$("buildStatements").click();}
+  $("workflowStatus").textContent="Project restored. Review the calculated results before exporting.";
+ }catch(e){$("workflowStatus").textContent=e.message;}finally{if(id===projectRequest)$("projectFile").value="";}
+});
+$("clear").addEventListener("click",()=>{openingRequest++;projectRequest++;$("openingFile").value="";$("openingFileStatus").textContent="";$("workflowStatus").textContent="Workspace cleared.";clearClassifications();});
 
 $("sample").click();
 
