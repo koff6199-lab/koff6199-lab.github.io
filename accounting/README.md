@@ -24,6 +24,33 @@ J002	Cash	0	80.50
 
 Expected result: 4 rows, 2 journal entries, debit and credit both 1,080.50, difference 0.00.
 
+## Quick start (no API key)
+
+1. Open the browser version and choose **Load sample** to see a working example.
+2. Paste rows copied from Excel or another spreadsheet into **Journal entries**.
+3. Choose **Review entries** and inspect the totals and flags.
+4. Optionally choose **Generate prompt** and copy it into a language model yourself. Nothing is submitted automatically.
+
+### Input format
+
+| Column | Meaning |
+| --- | --- |
+| Entry ID (optional) | Repeat the same ID for every line in one journal entry. |
+| Account | Non-empty account name. |
+| Debit | Non-negative amount, up to two decimal places; blank counts as zero. |
+| Credit | Same format as debit. |
+
+Do not include headers, commas, currency symbols or negative amounts. Use a single currency, up to 500 rows. Each row must have the same number of columns.
+
+### Example: why entry IDs matter
+
+```text
+A	Cash	100	
+B	Revenue		100
+```
+
+The batch balances, but both entries are unbalanced individually. Ledger Lab flags both. This illustrates why a zero batch difference is not sufficient evidence of correct postings.
+
 ## Run locally
 
 Open `index.html` in a modern browser to use the offline checks and copy a review prompt.
@@ -56,12 +83,19 @@ Open http://127.0.0.1:8765/accounting/ and click **Send summary to Grok**. Each 
 
 The server uses the xAI Responses API, explicitly labels totals as integer cents, and requests that responses not be stored for later retrieval (this does not guarantee zero provider retention). The server binds only to loopback, checks the request origin and accepts a restricted summary schema. It is not intended for public hosting. No API key is included in this repository. Direct calls have not yet been tested against a funded API account.
 
-## Offline API tests
+## Tests
 
-Run `python3 -m unittest discover -s accounting -p 'test_server.py'` from the repository root. These tests mock the API and require no key or paid request. They do not establish live API availability.
+From the repository root, with Node.js 22 and Python 3.9 or later:
+
+```sh
+node --test accounting/test_ledger.cjs
+python3 -m unittest discover -s accounting -p 'test_server.py'
+```
+
+The suite contains 20 journal-engine cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. No API key, network call to Grok or paid request is required. Check the workflow results for CI status.
 
 ## Limitations
 
-17 logic checks passed during development, including offsetting entry imbalances, duplicate scoping, decimal precision and invalid input. Full browser and live API integration testing remain outstanding.
+The logic suite covers offsetting entry imbalances, duplicate scoping, decimal precision, blank fields, row limits and invalid inputs. Full browser and live API integration testing remain outstanding.
 
 Balance checks and exception flags are review indicators, not professional audit findings. Use synthetic or non-sensitive data for external AI review.
