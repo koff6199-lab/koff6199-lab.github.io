@@ -1,4 +1,4 @@
-# Ledger Lab · v0.4
+# Ledger Lab · v0.5
 
 A local-first financial reconciliation workspace for accounting education and prototyping. Built with AI assistance.
 
@@ -14,6 +14,7 @@ A local-first financial reconciliation workspace for accounting education and pr
 - Opening balances, period movements and closing trial balance by account.
 - CSV exports for the trial balance and journal exception log.
 - Structured exception review, source-row references and exportable review workpapers.
+- Classified balance sheet and income statement with six financial ratios and CSV export.
 
 ## Example
 
@@ -109,6 +110,37 @@ Enter a report reference, period end and optional preparer name. Record the disp
 
 The workpaper records performed and unperformed checks separately. It contains self-reported review notes and an export timestamp from the device. It does not provide authenticated approvals, tamper-proof history or audit assurance.
 
+## Financial statements
+
+Use a single-currency, adjusted, unclosed ledger for one reporting period. Enter complete opening balances; income and expense accounts must open at zero. Do not include closing entries.
+
+1. Check that the journal and each individual entry balance, and that opening balances reconcile.
+2. Create a mapping template from the journal and opening accounts. Assign one category per account using the list shown in the workspace. Classification is explicit, not inferred.
+3. Build the simplified income statement and balance sheet. Current-period profit is included in equity; contra-account signs are preserved.
+4. Review the reconciliation difference, journal flags and ratio denominators before exporting.
+
+Example mapping for the built-in balanced journal and openings:
+
+```text
+Cash	current_asset
+Capital	equity
+Office supplies	operating_expense
+Sales revenue	revenue
+```
+
+The example produces revenue 1,000.00, net profit 919.50, assets 5,919.50 and equity 5,919.50. Net margin is 91.95%. Current ratio is unavailable because current liabilities are zero.
+
+| Ratio | Calculation |
+| --- | --- |
+| Current ratio | Current assets / current liabilities |
+| Debt-to-assets | Total liabilities / total assets |
+| Debt-to-equity | Total liabilities / total equity |
+| Gross margin | Gross profit / revenue |
+| Operating margin | Operating profit / revenue |
+| Net margin | Net profit / revenue |
+
+Ratios with non-positive denominators are unavailable. The statements are simplified management reports; they do not establish compliance with a reporting standard. No cash flow statement, comparative-period analysis or consolidation is included.
+
 ## Run locally
 
 Open `index.html` in a modern browser. Core financial calculations and exports run without a server, account or credentials.
@@ -122,10 +154,21 @@ node --test accounting/test_ledger.cjs
 python3 -m unittest discover -s accounting -p 'test_server.py'
 ```
 
-The suite contains 54 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. All tests run offline after the runtime dependencies are installed. Check the workflow results for CI status.
+The suite contains 62 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
+
+### Browser regression tests
+
+```sh
+cd accounting
+npm install
+npx playwright install --with-deps chromium firefox webkit
+npm run test:browser
+```
+
+The suite starts a loopback server and checks desktop Chromium, desktop Firefox and mobile-emulated WebKit. See [architecture and test coverage](docs/architecture.md) for module boundaries and limitations.
 
 ## Limitations
 
-The logic suite covers offsetting entry imbalances, duplicate scoping, decimal precision, blank fields, row limits, invalid inputs, account aggregation, CSV escaping, summary privacy, opening balance validation and trial balance roll-forward. Full browser and optional integration testing remain outstanding.
+The logic suite covers offsetting entry imbalances, duplicate scoping, decimal precision, blank fields, row limits, invalid inputs, account aggregation, CSV escaping, summary privacy, opening balance validation and trial balance roll-forward. Browser regression tests cover representative user workflows; see the current CI run for results. Live optional integration testing remains outstanding.
 
 Balance checks and exception flags are review indicators, not professional audit findings. Use synthetic or non-sensitive data when experimenting.
