@@ -2,10 +2,12 @@ name: Ledger Lab tests
 
 on:
   push:
+    branches: [main]
     paths:
       - 'accounting/**'
       - '.github/workflows/ledger-tests.yml'
   pull_request:
+    branches: [main]
     paths:
       - 'accounting/**'
       - '.github/workflows/ledger-tests.yml'
