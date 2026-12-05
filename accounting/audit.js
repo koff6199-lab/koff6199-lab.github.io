@@ -80,9 +80,11 @@
   }
   for(const a of groups.values()){
    if(new Set(a.map(e=>key(e.paymentRef))).size<2)continue;
-   for(const e of a)flag("A05",e,"Same vendor, invoice and explicit payment amount across distinct payment references.",a.filter(x=>key(x.paymentRef)!==key(e.paymentRef)).map(x=>x.id));
+   const firstByRef=new Map();for(const e of a)if(!firstByRef.has(key(e.paymentRef)))firstByRef.set(key(e.paymentRef),e.id);
+   const preview=[...firstByRef.entries()].slice(0,11);
+   for(const e of a)flag("A05",e,"Same vendor, invoice and explicit payment amount across "+firstByRef.size+" distinct payment references; related IDs are a preview (up to 10).",preview.filter(([k])=>k!==key(e.paymentRef)).slice(0,10).map(([,id])=>id));
   }
-  for(const a of refs.values())if(a.length>1)for(const e of a)flag("A08",e,"Payment reference appears in multiple entries; may represent split or duplicate postings.",a.filter(x=>x.id!==e.id).map(x=>x.id));
+  for(const a of refs.values())if(a.length>1){const preview=a.slice(0,11);for(const e of a)flag("A08",e,"Payment reference appears in "+a.length+" entries; may represent split or duplicate postings. Related IDs preview (up to 10).",preview.filter(x=>x.id!==e.id).slice(0,10).map(x=>x.id));}
   return {flags,coverage,flaggedCount:new Set(flags.map(f=>f.id)).size,options:o};
  }
  function sample(pop,count,seed,method){
