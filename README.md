@@ -8,13 +8,13 @@ Small web projects and experiments in accounting and AI-assisted development.
 
 | Project | Description |
 | --- | --- |
-| [Ledger Lab](accounting/) | Financial reconciliation, trial balances and exception workpapers. [Open tool](https://koff6199-lab.github.io/accounting/) |
+| [Ledger Lab](accounting/) | Local audit screening, entry selection and financial reconciliation. [Open tool](https://koff6199-lab.github.io/accounting/) |
 | [Nairu Gomoku](https://github.com/koff6199-lab/Ru) | Hosted build of a browser-based Five in a Row game. [Play](https://koff6199-lab.github.io/) |
 | [dwell-on-something](https://github.com/koff6199-lab/dwell-on-something) | Fork of an AI companion project. [Upstream](https://github.com/xinwithyu/dwell-on-something) |
 
 ## Ledger Lab
 
-The accounting tool runs in the browser without an account or API key. It checks journal entries, summarizes account movements, calculates closing balances and produces review workpapers.
+The accounting tool runs in the browser without an account or API key. It screens journal populations for risk indicators, selects entries for review, produces traceable workpapers and supports financial statements and reconciliation.
 
 - [Getting started and input examples](accounting/README.md)
 - [Automated tests](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml)

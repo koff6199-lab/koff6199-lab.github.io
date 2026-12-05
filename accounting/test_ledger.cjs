@@ -302,3 +302,62 @@ test("exception filtering combines rule disposition and search",()=>{
  assert.equal(riskFilter("J02","","",e,d),false);
  assert.equal(riskFilter("","Explained","",e,d),false);
 });
+
+const audit=require("./audit.js");
+const auditOptions={start:"2026-01-01",end:"2026-12-31",threshold:"10000",days:"7",from:"09:00",to:"18:00",pairs:""};
+const auditLine=(id,posting,account,dr,cr,meta={})=>[id,posting,meta.time||"",account,dr,cr,meta.preparer||"",meta.vendor||"",meta.invoice||"",meta.ref||"",meta.payment||""].join("\t");
+const auditPair=(id,posting,value,meta={})=>[auditLine(id,posting,"Expense",value,"",meta),auditLine(id,posting,"Bank","",value)].join("\n");
+const auditInput=[auditPair("A","2026-12-25","10000",{time:"2026-12-25T18:00",vendor:"Vendor",invoice:"INV",ref:"P1",payment:"10000"}),auditPair("B","2026-12-24","10000",{time:"2026-12-24T09:00",vendor:"vendor",invoice:"inv",ref:"P2",payment:"10000"}),auditPair("C","2027-01-01","20")].join("\n");
+test("audit population aggregates journal entries and traces records",()=>{
+ const p=audit.parse(auditInput);assert.equal(p.rowCount,6);assert.equal(p.entries.length,3);assert.equal(p.totalDebit,2002000);assert.equal(p.totalCredit,2002000);assert.equal(p.entries[1].lines[0].row,3);
+});
+test("audit validates real calendar dates and amount precision",()=>{
+ for(const s of [auditPair("A","2026-02-29","1"),auditPair("A","2026-12-01","1.001"),auditPair("A","2026-12-01","-1")])assert.throws(()=>audit.parse(s));
+});
+test("audit rejects contradictory metadata",()=>{
+ assert.throws(()=>audit.parse([auditLine("A","2026-01-01","Expense","5","",{vendor:"A"}),auditLine("A","2026-01-01","Bank","","5",{vendor:"B"})].join("\n")));
+ assert.throws(()=>audit.parse([auditLine("A","2026-01-01","Expense","5",""),auditLine("A","2026-01-02","Bank","","5")].join("\n")));
+});
+test("audit screening includes threshold, cutoff, timestamp, payment and period",()=>{
+ const r=audit.screen(audit.parse(auditInput),auditOptions);
+ const has=(id,code)=>r.flags.some(f=>f.id===id&&f.code===code);
+ assert.equal(has("A","A01"),true);assert.equal(has("A","A02"),true);assert.equal(has("B","A02"),false);
+ assert.equal(has("A","A03"),true);assert.equal(has("B","A03"),false);assert.equal(has("C","A04"),true);
+ assert.equal(has("A","A05"),true);assert.equal(has("B","A05"),true);assert.equal(r.coverage.timestamp,2);assert.equal(r.coverage.payment,2);assert.equal(r.flaggedCount,3);
+});
+test("audit weekend and half-open working hours",()=>{
+ const p=audit.parse(auditPair("A","2026-12-26","1",{time:"2026-12-26T12:00"}));
+ assert.equal(audit.screen(p,auditOptions).flags.some(f=>f.code==="A03"),true);
+});
+test("duplicate payment needs complete metadata and separate payment references",()=>{
+ const m={vendor:"Vendor",invoice:"INV",ref:"P1",payment:"100"};
+ const p=audit.parse([auditPair("A","2026-01-01","100",m),auditPair("B","2026-01-02","100",m),auditPair("C","2026-01-03","100",{vendor:"Vendor",invoice:"INV",ref:"P2"})].join("\n"));
+ const r=audit.screen(p,auditOptions);
+ assert.equal(r.flags.filter(f=>f.code==="A05").length,0);assert.equal(r.flags.filter(f=>f.code==="A08").length,2);assert.equal(r.coverage.payment,2);
+});
+test("configured account pairing requires opposite sides and imbalance is separate",()=>{
+ const p=audit.parse([auditLine("A","2026-01-01","Expense","10",""),auditLine("A","2026-01-01","Bank","","9")].join("\n"));
+ const r=audit.screen(p,{...auditOptions,pairs:"Expense\tBank"});
+ assert.equal(r.flags.some(f=>f.code==="A06"),true);assert.equal(r.flags.some(f=>f.code==="A07"),true);
+ assert.equal(audit.screen(p,{...auditOptions,pairs:"Expense\tCash"}).flags.some(f=>f.code==="A06"),false);
+});
+test("invalid audit rule parameters are rejected",()=>{
+ const p=audit.parse(auditInput);
+ for(const o of [{days:"0"},{threshold:"0"},{start:"2027-01-01"},{from:"20:00"},{pairs:"Expense"}])assert.throws(()=>audit.screen(p,{...auditOptions,...o}));
+});
+test("seeded sample is reproducible regardless of population order",()=>{
+ const p=audit.parse(auditInput),a=audit.sample(p,2,"2026","random").map(e=>e.id).join(",");
+ const b=audit.sample({...p,entries:[...p.entries].reverse()},2,"2026","random").map(e=>e.id).join(",");
+ assert.equal(a,b);assert.equal(new Set(a.split(",")).size,2);
+ assert.throws(()=>audit.sample(p,4,"1","random"));assert.throws(()=>audit.sample(p,1,"4294967296","random"));
+ assert.equal(audit.sample(p,1,"","largest")[0].id,"A");
+});
+test("audit CSV header and source record numbering",()=>{
+ const csv=audit.HEADERS.join(",")+"\nA,2026-12-01,,Expense,10,,,,,,\nA,2026-12-01,,Bank,,10,,,,,";
+ const p=audit.parse(csv,"csv");assert.equal(p.rowCount,2);assert.equal(p.entries[0].lines[0].row,1);
+});
+test("audit export records scope, all flags and selection",()=>{
+ const p=audit.parse(auditInput),r=audit.screen(p,auditOptions),s=audit.sample(p,2,"2026","random");
+ const csv=audit.exportPaper(p,r,auditOptions,s,"random","2026",["=formula"],{reference:"GL",createdAt:"2026-12-05T00:00:00Z"});
+ assert.match(csv,/Seed \(random only\)/);assert.match(csv,/Selected entry ID/);assert.match(csv,/A05/);assert.match(csv,/"'=formula"/);
+});
