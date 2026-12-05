@@ -12,6 +12,7 @@ Ledger Lab is a local-first, single-user financial review prototype. The static 
 | `analytics.js` | Comparative report calculations and exception filtering |
 | `audit.js` | Journal population validation, configurable risk screening, selection and workpaper export |
 | `audit-ui.js` | Separate audit workspace with local imports, pagination and review notes |
+| `workspace.js` | Hash-based view navigation and live overview derived from session results |
 | `app.js` | DOM events, report rendering, import/export and transient state |
 | `server.py` | Optional loopback HTTP server; allowlisted assets and experimental external review adapter |
 | `test_ledger.cjs` | Node unit and regression tests against the exported calculation functions |
