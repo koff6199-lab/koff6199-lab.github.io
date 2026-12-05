@@ -2,6 +2,7 @@
 const {analyze,inspectJournal,accountSummary,summaryCsv,trialBalance,reportCsv,trialCsv,workingPaper,workpaperCsv}=window.LedgerEngine;
 const {statements,statementsCsv,categories}=window.LedgerStatements;
 const {normalizeImport,suggest,validateProject}=window.LedgerWorkflow;
+const {indicators,compare,comparisonCsv,priorProject,riskFilter}=window.LedgerAnalytics;
 const sample="J001\tCash\t1000.00\t\nJ001\tSales revenue\t\t1000.00\nJ002\tOffice supplies\t80.50\t\nJ002\tCash\t\t80.50";
 const $=id=>document.getElementById(id);
 const money=n=>(n/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -60,12 +61,12 @@ $("clear").addEventListener("click",()=>{$("opening").value="";clearTrial();for(
 
 
 function clearWorkpaper(){
- decisions=[];$("workRows").replaceChildren();$("workStatus").textContent="Review journal entries to populate exceptions.";$("paperExport").disabled=true;
+ decisions=[];workExceptions=[];$("filterStatus").textContent="";$("workRows").replaceChildren();$("workStatus").textContent="Review journal entries to populate exceptions.";$("paperExport").disabled=true;
 }
 function renderWorkpaper(){
- const {exceptions}=inspectJournal($("entries").value);
+ const {exceptions}=inspectJournal($("entries").value);workExceptions=exceptions;
  decisions=exceptions.map(()=>({disposition:"Open",comment:""}));
- const update=()=>{$("workStatus").textContent=exceptions.length+" flagged items · "+decisions.filter(d=>d.disposition==="Open").length+" open · dispositions do not alter calculation results";};
+ const update=()=>{$("workStatus").textContent=exceptions.length+" flagged items · "+decisions.filter(d=>d.disposition==="Open").length+" open · dispositions do not alter calculation results";filterExceptions();};
  exceptions.forEach((e,i)=>{
   const tr=document.createElement("tr");
   for(const value of [e.code+" / "+e.severity,"Row "+e.row+(e.id?" · "+e.id:"")+(e.account?" · "+e.account:"")+(e.relatedRow?" · related row "+e.relatedRow:""),e.note]){
@@ -92,7 +93,7 @@ $("paperExport").onclick=()=>{
 
 let statementReport=null;
 function clearStatements(){
- statementReport=null;
+ clearAnalytics();statementReport=null;
  $("statementIncome").replaceChildren();$("statementBalance").replaceChildren();$("ratios").replaceChildren();
  $("statementStatus").textContent="Build statements after reviewing the journal, opening balances and account classifications.";
  $("statementStatus").className="muted";$("statementExport").disabled=true;
@@ -131,7 +132,7 @@ $("buildStatements").onclick=()=>{
    item.append(name,number);$("ratios").append(item);
   }
   $("statementStatus").textContent="Statements reconcile to zero."+(statementReport.warnings?" Review "+statementReport.warnings+" journal flags before use.":" Review classifications and completeness before use.");
-  $("statementStatus").className=statementReport.warnings?"bad":"good";$("statementExport").disabled=false;
+  $("statementStatus").className=statementReport.warnings?"bad":"good";$("statementExport").disabled=false;renderAnalytics();
  }catch(e){$("statementStatus").textContent=e.message;$("statementStatus").className="bad";}
 };
 $("statementExport").onclick=()=>{if(statementReport)downloadReport("ledger-financial-statements.csv",statementsCsv(statementReport));};
@@ -219,6 +220,81 @@ $("projectFile").addEventListener("change",async()=>{
  }catch(e){$("workflowStatus").textContent=e.message;}finally{if(id===projectRequest)$("projectFile").value="";}
 });
 $("clear").addEventListener("click",()=>{openingRequest++;projectRequest++;$("openingFile").value="";$("openingFileStatus").textContent="";$("workflowStatus").textContent="Workspace cleared.";clearClassifications();});
+
+
+let prior=null,comparison=null,priorRequest=0,workExceptions=[];
+function clearAnalytics(){
+ comparison=null;$("dashboard").replaceChildren();$("compareRows").replaceChildren();$("compareExport").disabled=true;$("printReport").disabled=true;$("printArea").replaceChildren();$("comparable").checked=false;
+ $("comparisonStatus").textContent=prior?"Prior project loaded. Generate current statements and confirm comparability.":"No prior project loaded.";
+}
+function renderAnalytics(){
+ $("dashboard").replaceChildren();
+ const values=indicators(statementReport);
+ const max=Math.max(1,...values.map(([,n])=>Math.abs(n)));
+ for(const [label,n] of values){
+  const card=document.createElement("div"),name=document.createElement("span"),value=document.createElement("strong"),track=document.createElement("div"),bar=document.createElement("i");
+  card.className="dashboard-card";name.textContent=label;value.textContent=money(n);track.className="mini-track";track.setAttribute("aria-hidden","true");bar.style.width=(Math.abs(n)/max*100)+"%";if(n<0)bar.className="negative";track.append(bar);card.append(name,value,track);$("dashboard").append(card);
+ }
+ $("printReport").disabled=false;renderComparison();
+}
+const ratioText=(n,unit)=>n===null?"N/A":(n*(unit==="%"?100:1)).toFixed(2)+(unit==="%"?"%":"×");
+function renderComparison(){
+ comparison=null;$("compareRows").replaceChildren();$("compareExport").disabled=true;
+ if(!prior){$("comparisonStatus").textContent="No prior project loaded.";return;}
+ const priorLabel=prior.period||prior.reference||"undated project";
+ if(!statementReport||!$("comparable").checked){$("comparisonStatus").textContent="Prior: "+priorLabel+". Generate current statements and confirm comparability.";return;}
+ if(prior.period&&$("period").value&&prior.period>=$("period").value){$("comparisonStatus").textContent="Prior period end must precede current period end.";return;}
+ comparison=compare(statementReport,prior.report);
+ const add=values=>{const tr=document.createElement("tr");for(const [i,v] of values.entries()){const td=document.createElement(i===0?"th":"td");if(i===0)td.scope="row";td.textContent=v;tr.append(td);} $("compareRows").append(tr);};
+ for(const x of comparison.amounts)add([x.label,money(x.prior),money(x.current),money(x.change),x.rate===null?"N/A":(100*x.rate).toFixed(2)+"%"]);
+ for(const x of comparison.ratios)add([x.label,ratioText(x.prior,x.unit),ratioText(x.current,x.unit),x.change===null?"N/A":(x.change*(x.unit==="%"?100:1)).toFixed(2)+(x.unit==="%"?" pp":"×"),"—"]);
+ $("comparisonStatus").textContent="Prior: "+priorLabel+" · Current: "+($("period").value||$("reference").value||"undated workspace")+(prior.report.warnings||statementReport.warnings?" · Review journal exceptions in both periods.":"");
+ $("compareExport").disabled=false;
+}
+$("priorFile").addEventListener("change",async()=>{
+ const file=$("priorFile").files[0],id=++priorRequest;if(!file)return;
+ try{
+  if(file.size>5*1048576)throw Error("Project exceeds the 5 MB limit.");
+  const data=priorProject(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer())));
+  if(id!==priorRequest)return;
+  prior=data;$("comparable").checked=false;$("clearPrior").disabled=false;renderComparison();
+ }catch(e){if(id===priorRequest)$("comparisonStatus").textContent=e.message+" Existing comparison, if any, is unchanged.";}
+ finally{if(id===priorRequest)$("priorFile").value="";}
+});
+function removePrior(){priorRequest++;prior=null;$("priorFile").value="";$("clearPrior").disabled=true;$("comparable").checked=false;renderComparison();}
+$("clearPrior").onclick=removePrior;$("comparable").onchange=renderComparison;
+for(const id of ["period","reference"])$(id).addEventListener("input",()=>{$("comparable").checked=false;renderComparison();});
+$("compareExport").onclick=()=>{if(comparison)downloadReport("ledger-period-comparison.csv",comparisonCsv(comparison));};
+$("journalTemplate").onclick=()=>downloadReport("ledger-journal-template.csv","Entry ID,Account,Debit,Credit\r\nJ001,Cash,100,\r\nJ001,Capital,,100\r\n");
+$("openingTemplate").onclick=()=>downloadReport("ledger-opening-template.csv","Account,Debit,Credit\r\nCash,5000,\r\nCapital,,5000\r\n");
+function filterExceptions(){
+ let count=0;for(const [i,tr] of Array.from($("workRows").children).entries()){
+  const show=riskFilter($("ruleFilter").value,$("dispositionFilter").value,$("exceptionSearch").value,workExceptions[i],decisions[i]);
+  tr.hidden=!show;if(show)count++;
+ }
+ $("filterStatus").textContent=count+" of "+workExceptions.length+" exceptions shown. Exports include all exceptions.";
+}
+for(const id of ["ruleFilter","dispositionFilter","exceptionSearch"])$(id).addEventListener("input",filterExceptions);
+function printContent(){
+ const area=$("printArea");area.replaceChildren();if(!statementReport)return;
+ const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;area.append(el);return el;};
+ node("h1","Ledger Lab | Financial analysis");
+ node("p","Reference: "+($("reference").value||"Not supplied")+" · Period end: "+($("period").value||"Not supplied"));
+ node("p","Prepared by: "+($("preparer").value||"Not supplied")+" · Generated: "+new Date().toISOString());
+ node("p","Journal rows: "+last.count+" · Journal flags: "+last.notes.length+" · Single currency, as supplied.");
+ const table=(title,rows,headers)=>{node("h2",title);const t=document.createElement("table"),head=document.createElement("thead"),body=document.createElement("tbody");
+ const tr=document.createElement("tr");for(const v of headers){const th=document.createElement("th");th.textContent=v;tr.append(th);}head.append(tr);t.append(head,body);
+ for(const row of rows){const tr=document.createElement("tr");for(const v of row){const td=document.createElement("td");td.textContent=v;tr.append(td);}body.append(tr);}area.append(t);};
+ table("Income statement",statementReport.income.map(([k,n])=>[k,money(n)]),["Metric","Amount"]);
+ table("Balance sheet",statementReport.balance.map(([k,n])=>[k,money(n)]),["Metric","Amount"]);
+ table("Financial ratios",statementReport.ratios.map(([k,n,u])=>[k,ratioText(n,u)]),["Metric","Value"]);
+ if(comparison){node("p","Prior period: "+(prior.period||prior.reference||"Not supplied")+" · Comparability confirmed by preparer.");table("Period comparison",comparison.amounts.map(x=>[x.label,money(x.prior),money(x.current),money(x.change),x.rate===null?"N/A":(x.rate*100).toFixed(2)+"%"]),["Metric","Prior","Current","Change","Change %"]);table("Ratio comparison",comparison.ratios.map(x=>[x.label,ratioText(x.prior,x.unit),ratioText(x.current,x.unit),x.change===null?"N/A":(x.change*(x.unit==="%"?100:1)).toFixed(2)+(x.unit==="%"?" pp":"×")]),["Ratio","Prior","Current","Change"]);}
+ const note=node("p","Simplified management report. Arithmetic reconciliation does not establish completeness, appropriate classification, reporting compliance or audit assurance. Review all source data and exceptions before relying on this report.");note.className="print-note";
+}
+$("printReport").onclick=()=>{if(statementReport){printContent();window.print();}};
+window.addEventListener("beforeprint",printContent);
+$("clear").addEventListener("click",()=>{removePrior();for(const id of ["ruleFilter","dispositionFilter","exceptionSearch"])$(id).value="";});
+$("projectFile").addEventListener("change",()=>{$("comparable").checked=false;renderComparison();});
 
 $("sample").click();
 
