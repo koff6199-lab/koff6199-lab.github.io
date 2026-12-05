@@ -258,3 +258,47 @@ test("project rejects malformed financial input",()=>{
  assert.throws(()=>validateProject({...projectExample,journal:"Cash\t-1\t0"}));
  assert.throws(()=>validateProject({...projectExample,opening:"Cash\t1\t2"}));
 });
+
+const {indicators,compare,comparisonCsv,priorProject,riskFilter}=require("./analytics.js");
+test("dashboard uses statement metrics",()=>{
+ const report=statements(sampleJournal,sampleOpening,sampleMapping);
+ assert.equal(metric(indicators(report),"Net profit"),91950);
+ assert.equal(metric(indicators(report),"Total assets"),591950);
+});
+test("period comparisons preserve amount differences and growth rates",()=>{
+ const old=statements(sampleJournal.replaceAll("1000","500"),sampleOpening,sampleMapping);
+ const now=statements(sampleJournal,sampleOpening,sampleMapping);
+ const c=compare(now,old);
+ const revenue=c.amounts.find(x=>x.label==="Revenue");
+ assert.equal(revenue.prior,50000);assert.equal(revenue.current,100000);
+ assert.equal(revenue.change,50000);assert.equal(revenue.rate,1);
+ assert.equal(c.ratios.find(x=>x.label==="Current ratio").change,null);
+ assert.equal(Math.round(c.ratios.find(x=>x.label==="Net margin").change*10000),805);
+});
+test("growth is undefined with zero or negative prior amount",()=>{
+ const report=statements(sampleJournal,sampleOpening,sampleMapping);
+ for(const base of [0,-100]){
+  const old={...report,income:report.income.map(r=>r[0]==="Revenue"?[r[0],base]:r)};
+  assert.equal(compare(report,old).amounts.find(x=>x.label==="Revenue").rate,null);
+ }
+});
+test("prior project is recalculated and validated",()=>{
+ const p={...projectExample,journal:sampleJournal,opening:sampleOpening,mapping:sampleMapping,decisions:[],period:"2025-12-31"};
+ const prior=priorProject(p);assert.equal(prior.period,"2025-12-31");
+ assert.equal(metric(prior.report.income,"Net profit"),91950);
+ assert.throws(()=>priorProject({...p,mapping:""}));
+});
+test("comparison export retains unavailable ratios and signed changes",()=>{
+ const a=statements(sampleJournal,sampleOpening,sampleMapping);
+ const csv=comparisonCsv(compare(a,a));
+ assert.match(csv,/"Revenue","1000","1000","0","0"/);
+ assert.match(csv,/"Current ratio","N\/A","N\/A","N\/A","x"/);
+});
+test("exception filtering combines rule disposition and search",()=>{
+ const e={code:"J01",note:"Entry mismatch",id:"A",account:"Cash",row:2,relatedRow:1};
+ const d={disposition:"Open",comment:"Check supporting invoice"};
+ assert.equal(riskFilter("J01","Open","cash",e,d),true);
+ assert.equal(riskFilter("J01","Open","INVOICE",e,d),true);
+ assert.equal(riskFilter("J02","","",e,d),false);
+ assert.equal(riskFilter("","Explained","",e,d),false);
+});
