@@ -1,38 +1,63 @@
 # Ledger Lab
 
-A browser-based journal entry review prototype for accounting learners, built with AI assistance. No live AI model or backend is connected.
+A small browser-based journal review tool for accounting students. Built with AI assistance.
 
-## Try it
+[Try the browser version](https://koff6199-lab.github.io/accounting/) · [Project portfolio](https://koff6199-lab.github.io/portfolio/)
 
-- Intended GitHub Pages URL: https://koff6199-lab.github.io/accounting/ (requires active Pages deployment).
-- Local: open `index.html` in a modern browser.
+## What it checks
 
-## Features
-
-- Paste up to 500 spreadsheet rows in three tab-separated columns: Account, Debit, Credit. Omit the header and use a single currency.
-- Check total debits, total credits and their difference using integer cents.
-- Flag possible duplicate rows, rows with both sides populated and zero-value rows.
-- Generate an optional prompt for Grok or other language models using totals and flags only. Copy manually; no automatic transmission.
+- Batch debit and credit totals using integer cents.
+- Individual journal entry balances when an entry ID is supplied.
+- Possible duplicate lines, two-sided lines and zero amounts.
+- Optional Grok review of summary totals and flags, without transmitting account names or raw rows.
 
 ## Example
 
+Paste tab-separated data from a spreadsheet, without a header. Use one currency. Three columns (Account, Debit, Credit) also work, but do not support entry-level balance checks.
+
 ```text
-Cash	1000.00	0
-Sales revenue	0	1000.00
-Office supplies	80.50	0
-Cash	0	80.50
+J001	Cash	1000.00	0
+J001	Sales revenue	0	1000.00
+J002	Office supplies	80.50	0
+J002	Cash	0	80.50
 ```
 
-Expected totals: debit 1080.50, credit 1080.50, difference 0.00.
+Expected result: 4 rows, 2 journal entries, debit and credit both 1,080.50, difference 0.00.
 
-## Testing and limitations
+## Run locally
 
-Logic checks performed during development covered balanced and unbalanced batches, duplicate and two-sided rows, zero rows, decimal precision, invalid amounts, and blank debit/credit fields. Browser rendering, clipboard permissions and production Pages deployment have not been independently tested.
+Open `index.html` in a modern browser to use the offline checks and copy a review prompt.
 
-A balanced batch does not establish that each journal entry is correct. Exception flags are review indicators rather than audit findings. Use only non-sensitive or synthetic data when sharing prompts with third-party AI services.
+### Optional Grok API
 
-## Roadmap
+The browser version on GitHub Pages remains static. For direct Grok calls, use the local Python backend (`server.py`, Python 3.9+; no packages required).
 
-- Add transaction-level grouping and review.
-- Improve import validation and accessibility testing.
-- Explore a server-side Grok API integration without exposing API keys in the browser.
+1. Create your own API key at [xAI Console](https://console.x.ai/) and check API credit availability.
+2. Clone or download this repository and open a terminal at its root.
+3. Set `XAI_API_KEY` in your local environment. Do not commit it or put it in HTML.
+
+macOS/Linux (Bash):
+
+```bash
+read -rs -p "xAI API key: " XAI_API_KEY; echo
+export XAI_API_KEY
+python3 accounting/server.py
+```
+
+Windows PowerShell (input is masked; kept only in this process environment):
+
+```powershell
+$secret = Read-Host "xAI API key" -AsSecureString
+$env:XAI_API_KEY = [System.Net.NetworkCredential]::new("", $secret).Password
+python accounting/server.py
+```
+
+Open http://127.0.0.1:8765/accounting/ and click **Send summary to Grok**. Each request requires confirmation and may incur API charges. The default model is `grok-4.7`; set `XAI_MODEL` to another supported model if needed. See [Grok API docs](https://docs.x.ai/developers/quickstart).
+
+The server binds only to loopback, checks the request origin and accepts a restricted summary schema. It is not intended for public hosting. No API key is included in this repository. Direct calls have not yet been tested against a funded API account.
+
+## Limitations
+
+17 logic checks passed during development, including offsetting entry imbalances, duplicate scoping, decimal precision and invalid input. Full browser and live API integration testing remain outstanding.
+
+Balance checks and exception flags are review indicators, not professional audit findings. Use synthetic or non-sensitive data for external AI review.
