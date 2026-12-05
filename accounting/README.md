@@ -1,4 +1,4 @@
-# Ledger Lab · v0.5
+# Ledger Lab · v0.6
 
 A local-first financial reconciliation workspace for accounting education and prototyping. Built with AI assistance.
 
@@ -56,6 +56,16 @@ B	Revenue		100
 ```
 
 The batch balances, but both entries are unbalanced individually. Ledger Lab flags both. This illustrates why a zero batch difference is not sufficient evidence of correct postings.
+
+## Guided workflow
+
+- Choose **Try full example** to load a complete journal, opening balances and sample classification.
+- Import journal and opening balances from UTF-8 CSV, TSV or TXT files. Recognized English or Chinese column headers are optional. Excel users can save the worksheet as CSV UTF-8 or paste tab-separated cells. Native XLSX files are not supported.
+- Choose **Prepare classifications** for a dropdown list of account categories. **Use suggested categories** fills only recognized, unassigned names; verify all classifications. The advanced text mapping remains available.
+- Choose **Generate all reports** to run reconciliation and statements together. Missing or invalid inputs block the affected reports.
+- Use **Save project** to export journal, openings, mapping, metadata and current review decisions as a versioned JSON file. **Open project** validates the file and asks before replacing the workspace. Calculations are regenerated. Invalid financial drafts cannot be saved. The file is unencrypted; store it securely.
+
+The interface remains in English. Data import recognizes selected Chinese headers and account names. All core operations are local.
 
 ## Account movement report
 
@@ -154,7 +164,7 @@ node --test accounting/test_ledger.cjs
 python3 -m unittest discover -s accounting -p 'test_server.py'
 ```
 
-The suite contains 62 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
+The suite contains 69 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
 
 ### Browser regression tests
 
