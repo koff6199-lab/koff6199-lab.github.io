@@ -1,4 +1,4 @@
-# Ledger Lab · v0.7
+# Ledger Lab · v0.8
 
 A local-first financial reconciliation workspace for accounting education and prototyping. Built with AI assistance.
 
@@ -56,6 +56,29 @@ B	Revenue		100
 ```
 
 The batch balances, but both entries are unbalanced individually. Ledger Lab flags both. This illustrates why a zero batch difference is not sufficient evidence of correct postings.
+
+## Audit screening workspace
+
+The separate audit workspace processes up to 5,000 journal records (1 MB UTF-8 CSV or TSV) locally. Download the template or load the synthetic example, set the reporting period and screening parameters, then run screening. Grouping is by exact entry ID. Each flag and sample item retains the data-record ordinal (headers and blank records excluded).
+
+| Rule | Indicator |
+| --- | --- |
+| A01 | Larger of entry debit or credit total meets the user threshold |
+| A02 | Posting date lies in the final configured calendar days of the period |
+| A03 | Provided local posting timestamp falls on a weekend or outside configured hours |
+| A04 | Posting date outside the reporting period |
+| A05 | Matching vendor, invoice and explicit positive payment amount across different payment references |
+| A06 | User-configured account names appear on opposite sides of the same entry |
+| A07 | Entry debit and credit totals differ |
+| A08 | Payment reference repeated across separate entry IDs |
+
+These are screening indicators; they are not proven errors or fraud. Weekend means Saturday/Sunday, and the timestamp must use source-local time. Missing timestamps or payment fields limit coverage, which is reported separately. Source record numbers do not necessarily equal physical spreadsheet row numbers. Related duplicate IDs are limited to ten previews per flag.
+
+Select entries using deterministic seeded random selection without replacement or targeted largest-entry selection. The latter is not representative. Neither method supplies a sample-size justification, confidence level, extrapolation or audit opinion. The seed and selection method are recorded in the workpaper.
+
+Export the audit workpaper to CSV with rule parameters, population totals, coverage, findings, notes and selected entries. No automatic persistence or upload occurs. The audit workspace is separate from the 500-row financial workspace and is not saved in its project JSON.
+
+[Audit input specification and limitations](docs/audit.md)
 
 ## Guided workflow
 
@@ -176,7 +199,7 @@ node --test accounting/test_ledger.cjs
 python3 -m unittest discover -s accounting -p 'test_server.py'
 ```
 
-The suite contains 75 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
+The suite contains 86 journal-engine and reporting cases and 7 mocked backend cases. [GitHub Actions](https://github.com/koff6199-lab/koff6199-lab.github.io/actions/workflows/ledger-tests.yml) is configured to run both suites on accounting changes. Unit tests run offline. Browser test setup downloads Playwright and browser binaries. Check the workflow results for CI status.
 
 ### Browser regression tests
 
