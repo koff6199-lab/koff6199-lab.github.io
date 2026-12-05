@@ -76,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, PAGE.read_bytes(), "text/html; charset=utf-8")
         assets = {"/accounting/" + name: (name, mime) for name, mime in (
             ("engine.js", "text/javascript"), ("statements.js", "text/javascript"),
-            ("app.js", "text/javascript"), ("workflow.js", "text/javascript"), ("styles.css", "text/css"))}
+            ("app.js", "text/javascript"), ("workflow.js", "text/javascript"), ("analytics.js", "text/javascript"), ("styles.css", "text/css"))}
         if self.path in assets:
             name, mime = assets[self.path]
             return self.respond(200, PAGE.with_name(name).read_bytes(), mime + "; charset=utf-8")

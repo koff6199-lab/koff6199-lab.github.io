@@ -93,3 +93,39 @@ test('project save and restore',async({page})=>{
  await expect(page.locator('#workflowStatus')).toContainText('Project restored');
  await expect(page.locator('#statementIncome tr').filter({hasText:'Net profit'})).toContainText('919.50');
 });
+
+test('dashboard, comparable periods and export',async({page})=>{
+ await page.locator('#fullExample').click();
+ await expect(page.locator('#dashboard .dashboard-card')).toHaveCount(7);
+ await expect(page.locator('#dashboard .dashboard-card').filter({hasText:'Net profit'})).toContainText('919.50');
+ await page.locator('#period').fill('2026-12-31');
+ const prior={schema:1,journal:'J001\tCash\t500\t\nJ001\tSales revenue\t\t500\nJ002\tOffice supplies\t80.50\t\nJ002\tCash\t\t80.50',opening:'Cash\t5000\t\nCapital\t\t5000',mapping:'Cash\tcurrent_asset\nCapital\tequity\nOffice supplies\toperating_expense\nSales revenue\trevenue',reference:'Prior',period:'2025-12-31',preparer:'',decisions:[]};
+ await page.locator('#priorFile').setInputFiles({name:'prior.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(prior))});
+ await expect(page.locator('#comparisonStatus')).toContainText('2025-12-31');
+ await expect(page.locator('#compareExport')).toBeDisabled();
+ await page.locator('#comparable').check();
+ await expect(page.locator('#compareRows tr').filter({has:page.getByRole('rowheader',{name:'Revenue',exact:true})})).toContainText('100.00%');
+ const downloaded=page.waitForEvent('download');
+ await page.locator('#compareExport').click();
+ expect((await downloaded).suggestedFilename()).toBe('ledger-period-comparison.csv');
+ await page.locator('#opening').fill('Cash\t1\t0');
+ await expect(page.locator('#compareExport')).toBeDisabled();
+ await expect(page.locator('#printReport')).toBeDisabled();
+});
+test('exception filters and printable report',async({page})=>{
+ await page.locator('#sampleIssues').click();
+ await page.locator('#ruleFilter').selectOption('J01');
+ await expect(page.locator('#workRows tr:visible')).toHaveCount(2);
+ await page.locator('#exceptionSearch').fill('no matching account');
+ await expect(page.locator('#workRows tr:visible')).toHaveCount(0);
+ await page.locator('#fullExample').click();
+ await page.evaluate(()=>{window.print=()=>{}});
+ await page.locator('#printReport').click();
+ await expect(page.locator('#printArea')).toContainText('Income statement');
+ await expect(page.locator('#printArea')).toContainText('919.50');
+});
+test('CSV template downloads',async({page})=>{
+ const downloaded=page.waitForEvent('download');
+ await page.locator('#journalTemplate').click();
+ expect((await downloaded).suggestedFilename()).toBe('ledger-journal-template.csv');
+});
