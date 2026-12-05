@@ -1,4 +1,4 @@
-# Ledger Lab · v0.8
+# Ledger Lab · v0.9
 
 A local-first financial reconciliation workspace for accounting education and prototyping. Built with AI assistance.
 
@@ -80,9 +80,13 @@ Export the audit workpaper to CSV with rule parameters, population totals, cover
 
 [Audit input specification and limitations](docs/audit.md)
 
+## Workspace navigation
+
+The overview shows calculated results for the current session, including the initial synthetic journal example. Use the sidebar to switch between audit screening, journal review, reconciliation, statements, analysis and workpapers without losing in-memory state. On smaller screens the navigation becomes a horizontally scrollable row. URLs support direct links to individual views; reloading still resets in-memory data. The audit workspace and financial project remain separate. The interface follows the system light/dark preference. No external fonts or UI runtime dependencies are required.
+
 ## Guided workflow
 
-- Choose **Try full example** to load a complete journal, opening balances and sample classification.
+- Choose **Load financial example** to load a complete journal, opening balances and sample classification.
 - Import journal and opening balances from UTF-8 CSV, TSV or TXT files. Recognized English or Chinese column headers are optional. Excel users can save the worksheet as CSV UTF-8 or paste tab-separated cells. Native XLSX files are not supported.
 - Choose **Prepare classifications** for a dropdown list of account categories. **Use suggested categories** fills only recognized, unassigned names; verify all classifications. The advanced text mapping remains available.
 - Choose **Generate all reports** to run reconciliation and statements together. Missing or invalid inputs block the affected reports.
