@@ -55,6 +55,7 @@
   }catch(e){invalidate();$("auditStatus").textContent=e.message;}
  }
  for(const [value,label] of Object.entries(A.codes)){const opt=document.createElement("option");opt.value=value;opt.textContent=value+" · "+label;$("auditRule").append(opt);}
+ $("auditFormat").addEventListener("change",()=>{request++;format=$("auditFormat").value;invalidate();});
  for(const id of Object.values(controls))$(id).addEventListener("input",invalidate);
  $("auditData").addEventListener("input",()=>{request++;source="Pasted data";invalidate();});
  for(const id of ["auditMethod","auditSize","auditSeed"])$(id).addEventListener("input",clearSelection);
@@ -63,17 +64,17 @@
  $("auditNext").onclick=()=>{if(result&&(page+1)*pageSize<filtered.length){page++;showPage();}};
  $("auditRun").onclick=run;
  $("auditExample").onclick=()=>{
-  request++;format="tsv";source="Synthetic audit example";$("auditData").value=data.map(r=>r.join("\t")).join("\n");
+  request++;format="tsv";$("auditFormat").value=format;source="Synthetic audit example";$("auditData").value=data.map(r=>r.join("\t")).join("\n");
   $("auditStart").value="2026-01-01";$("auditEnd").value="2026-12-31";$("auditThreshold").value="10000";$("auditDays").value="7";$("auditFrom").value="09:00";$("auditTo").value="18:00";$("auditPairs").value="";$("auditRule").value="";$("auditSearch").value="";$("auditFileStatus").textContent="Synthetic example loaded.";run();
  };
  $("auditTemplate").onclick=()=>download("ledger-audit-template.csv",window.LedgerEngine.reportCsv(A.HEADERS,[]));
- $("auditClear").onclick=()=>{request++;format="tsv";source="";$("auditData").value="";$("auditFile").value="";$("auditFileStatus").textContent="";invalidate();};
+ $("auditClear").onclick=()=>{request++;format="tsv";$("auditFormat").value=format;source="";$("auditData").value="";$("auditFile").value="";$("auditFileStatus").textContent="";invalidate();};
  $("auditFile").addEventListener("change",async()=>{
   const file=$("auditFile").files[0],id=++request;if(!file)return;
   try{
    if(file.size>1048576)throw Error("File exceeds 1 MB.");const text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
    if(id!==request)return;const nextFormat=/\.csv$/i.test(file.name)?"csv":"tsv";A.parse(text,nextFormat);
-   format=nextFormat;source=file.name;$("auditData").value=text;$("auditFileStatus").textContent="Loaded "+file.name+" ("+format.toUpperCase()+").";run();
+   format=nextFormat;$("auditFormat").value=format;source=file.name;$("auditData").value=text;$("auditFileStatus").textContent="Loaded "+file.name+" ("+format.toUpperCase()+").";run();
   }catch(e){if(id===request)$("auditFileStatus").textContent=e.message+" Previous data unchanged.";}finally{if(id===request)$("auditFile").value="";}
  });
  $("auditSample").onclick=()=>{
