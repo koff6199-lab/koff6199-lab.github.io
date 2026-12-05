@@ -141,3 +141,53 @@ test("trial export protects formula-like account names",()=>{
 test("exception export escapes embedded quotes",()=>{
  assert.match(reportCsv(["Source","Exception"],[["Journal",'Row "1"']]),/"Journal","Row ""1"""/);
 });
+
+const { inspectJournal, workingPaper, workpaperCsv } = vm.runInNewContext(engine + "\n ({inspectJournal, workingPaper, workpaperCsv});");
+test("duplicate references original physical row",()=>{
+ const r=inspectJournal("\nA\tCash\t10\t\n\nA\tCash\t10\t");
+ const flag=r.exceptions.find(e=>e.code==="J02");
+ assert.equal(flag.row,4);assert.equal(flag.relatedRow,2);assert.equal(flag.id,"A");
+});
+test("entry detail tracks noncontiguous source rows",()=>{
+ const r=inspectJournal(tsv(["A","Cash","10",""],["B","Cash","5",""],["A","Sales","","10"]));
+ assert.equal(r.entries.find(e=>e.id==="A").rows.join(","),"1,3");
+ assert.equal(r.exceptions.find(e=>e.code==="J01").id,"B");
+});
+test("structured exceptions excluded from API summary",()=>{
+ const r=inspectJournal("PRIVATE-ID\tPRIVATE-ACCOUNT\t10\t");
+ assert.equal(JSON.stringify(r.summary).includes("PRIVATE"),false);
+ assert.equal(r.exceptions[0].severity,"High");
+ assert.equal(Object.keys(r.summary).sort().join(","),"count,credit,debit,difference,entryCount,grouped,notes,unbalancedCount");
+});
+test("identifier length and control characters rejected",()=>{
+ assert.throws(()=>analyze("x".repeat(201)+"\t1\t0"));
+ assert.throws(()=>analyze("A\u0000B\t1\t0"));
+});
+test("oversized journal rejected",()=>assert.throws(()=>analyze("x".repeat(1048577))));
+test("workpaper distinguishes unchecked controls",()=>{
+ const p=workingPaper("Cash\t10\t\nSales\t\t10","",{},[],"2026-12-05T00:00:00Z");
+ assert.equal(p.controls.find(c=>c[0]==="Individual entry balance")[1],"Not performed");
+ assert.equal(p.controls.find(c=>c[0]==="Closing balance")[1],"Not performed");
+});
+test("workpaper reports offsetting errors despite balanced total",()=>{
+ const p=workingPaper("A\tCash\t10\t\nB\tSales\t\t10","Cash\t0\t0",{},[],"2026-12-05T00:00:00Z");
+ assert.equal(p.controls.find(c=>c[0]==="Batch balance")[1],"Pass");
+ assert.equal(p.controls.find(c=>c[0]==="Individual entry balance")[1],"Exception");
+ assert.equal(p.controls.find(c=>c[0]==="Closing balance")[1],"Pass");
+});
+test("review disposition never changes arithmetic control",()=>{
+ const p=workingPaper("A\tCash\t10\t","",{reference:"GL-001"},[{disposition:"Explained",comment:"Check source"}],"2026-12-05T00:00:00Z");
+ assert.equal(p.exceptions[0].disposition,"Explained");
+ assert.equal(p.controls[0][1],"Exception");
+ assert.match(workpaperCsv(p),/GL-001/);assert.match(workpaperCsv(p),/Check source/);
+});
+test("workpaper defaults to open and rejects invalid opening",()=>{
+ const p=workingPaper("A\tCash\t10\t","",{},[],"2026-12-05T00:00:00Z");
+ assert.equal(p.exceptions[0].disposition,"Open");
+ assert.throws(()=>workingPaper("Cash\t10\t","Cash\t-1\t0",{},[],""));
+});
+test("workpaper export neutralizes spreadsheet formulas",()=>{
+ const p=workingPaper("A\tCash\t10\t","",{reference:"=1+1"},[{comment:"@formula"}],"2026-12-05T00:00:00Z");
+ assert.equal(workpaperCsv(p).includes("\"'=1+1\""),true);
+ assert.equal(workpaperCsv(p).includes("\"'@formula\""),true);
+});
